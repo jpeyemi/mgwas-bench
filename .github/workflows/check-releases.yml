@@ -1,0 +1,116 @@
+# Weekly: look for new upstream releases and open one PR per bumped method
+# (branch bump/<method>-<version>). The benchmark then runs on that PR; merging it re-runs
+# the quick tier on main, commits the scores and rebuilds the site.
+name: Check releases
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"   # Mondays 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-releases
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      updates: ${{ steps.check.outputs.updates }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet numpy pandas pyyaml packaging certifi
+      - id: check
+        name: Query release feeds
+        env:
+          GITHUB_TOKEN: ${{ github.token }}   # raises the GitHub API rate limit
+        run: |
+          set -euo pipefail
+          python -m bench check-releases --write --json updates.json | tee table.txt
+          { echo '```'; cat table.txt; echo '```'; echo; git diff --stat; } >> "$GITHUB_STEP_SUMMARY"
+          echo "updates=$(python -c 'import json; print(json.dumps(json.load(open("updates.json"))))')" >> "$GITHUB_OUTPUT"
+
+  pr:
+    name: bump ${{ matrix.method }} to ${{ matrix.new }}
+    needs: check
+    if: needs.check.outputs.updates != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write        # push bump/* branches
+      pull-requests: write   # open the PR
+      actions: write         # dispatch benchmark.yml / ci.yml on the new branch
+    strategy:
+      fail-fast: false
+      max-parallel: 1        # serialise branch pushes / API calls
+      matrix:
+        include: ${{ fromJSON(needs.check.outputs.updates) }}
+    env:
+      METHOD: ${{ matrix.method }}
+      NEW: ${{ matrix.new }}
+      OLD: ${{ matrix.old }}
+      HAS_PAT: ${{ secrets.BENCH_BOT_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pyyaml packaging
+      - name: Bump only this method
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from bench.releases import set_version
+          p = Path("methods") / os.environ["METHOD"] / "method.yaml"
+          p.write_text(set_version(p.read_text(), os.environ["NEW"]))
+          PY
+          git diff
+      - id: cpr
+        uses: peter-evans/create-pull-request@v7
+        with:
+          # A PAT / app token (secret BENCH_BOT_TOKEN) lets the PR trigger pull_request workflows;
+          # with the default GITHUB_TOKEN they are dispatched explicitly below instead.
+          token: ${{ secrets.BENCH_BOT_TOKEN || github.token }}
+          branch: bump/${{ matrix.method }}-${{ matrix.new }}
+          base: main
+          add-paths: methods/${{ matrix.method }}/method.yaml
+          commit-message: Bump ${{ matrix.method }} to ${{ matrix.new }}
+          title: Bump ${{ matrix.method }} to ${{ matrix.new }}
+          body: |
+            New upstream release of **${{ matrix.method }}** found by the weekly release check.
+
+            | | |
+            |---|---|
+            | source | `${{ matrix.source }}` |
+            | pinned | `${{ matrix.old }}` |
+            | latest | `${{ matrix.new }}` |
+
+            The quick tier runs on this PR (see the *Benchmark* workflow; raw results are attached
+            as artifacts). If the environment fails to solve for the new version, adjust
+            `methods/${{ matrix.method }}/env.yaml` on this branch. Merging re-runs the quick tier on
+            `main`, commits `results/scores/quick/${{ matrix.method }}@${{ matrix.new }}.csv` and
+            rebuilds the site.
+          labels: bump
+          delete-branch: true
+      - name: Start benchmark and CI on the bump branch
+        if: env.HAS_PAT != 'true' && (steps.cpr.outputs.pull-request-operation == 'created' || steps.cpr.outputs.pull-request-operation == 'updated')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: bump/${{ matrix.method }}-${{ matrix.new }}
+        run: |
+          gh workflow run benchmark.yml --repo "${{ github.repository }}" --ref "$BRANCH" -f methods="$METHOD" -f tier=quick
+          gh workflow run ci.yml --repo "${{ github.repository }}" --ref "$BRANCH"
+      - name: Summary
+        env:
+          OP: ${{ steps.cpr.outputs.pull-request-operation || 'none' }}
+          URL: ${{ steps.cpr.outputs.pull-request-url }}
+        run: |
+          echo "- $METHOD $OLD -> $NEW: $OP $URL" >> "$GITHUB_STEP_SUMMARY"

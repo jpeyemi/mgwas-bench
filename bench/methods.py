@@ -25,7 +25,6 @@ from __future__ import annotations
 import json
 import os
 import platform
-import resource
 import shutil
 import subprocess
 import sys
@@ -140,8 +139,17 @@ def score_path(tier: str, m: Method) -> Path:
     return RESULTS / "scores" / tier / f"{m.name}@{m.version}.csv"
 
 
-def _children_maxrss_mb() -> float:
-    r = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+# Runs the wrapper in a fresh process so RUSAGE_CHILDREN covers this run's subtree only.
+_LAUNCHER = ("import resource, subprocess, sys; rc = subprocess.run(sys.argv[2:]).returncode; "
+             "open(sys.argv[1], 'w').write(str(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)); "
+             "sys.exit(rc)")
+
+
+def _maxrss_mb(path: Path) -> float | None:
+    try:
+        r = int(path.read_text())
+    except (OSError, ValueError):
+        return None
     return r / 2**20 if platform.system() == "Darwin" else r / 2**10
 
 
@@ -161,20 +169,21 @@ def run_one(m: Method, ds: D.Dataset, prefix: Path, tier: str, threads: int | No
                                        "--threads", str(threads)]
     env = dict(os.environ, PATH=f"{prefix}/bin:{os.environ['PATH']}", OMP_NUM_THREADS=str(threads),
                BENCH_METHOD_VERSION=m.version)
+    rss_file = work / "maxrss"
+    cmd = [sys.executable, "-c", _LAUNCHER, str(rss_file)] + cmd
     t0 = time.perf_counter()
-    rss0 = _children_maxrss_mb()
     status, err = "ok", ""
     try:
-        proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=m.timeout_min * 60)
+        proc = subprocess.run(cmd, env=env, capture_output=True, text=True, errors="replace", timeout=m.timeout_min * 60)
         (work / "log.txt").write_text(proc.stdout + "\n" + proc.stderr)
         if proc.returncode != 0:
             status, err = "error", proc.stderr[-2000:]
     except subprocess.TimeoutExpired:
         status, err = "timeout", f"exceeded {m.timeout_min} min"
     wall = time.perf_counter() - t0
-    rss = _children_maxrss_mb()
+    rss = _maxrss_mb(rss_file)
     meta = {"method": m.name, "version": m.version, "dataset": ds.id, "tier": tier, "status": status,
-            "wall_s": round(wall, 2), "max_rss_mb": round(rss, 1) if rss > rss0 else None,
+            "wall_s": round(wall, 2), "max_rss_mb": round(rss, 1) if rss else None,
             "threads": threads, "platform": f"{platform.system()}-{platform.machine()}",
             "date": datetime.now(timezone.utc).isoformat(timespec="seconds"), "error": err}
     res_csv = outdir / "results.csv"

@@ -1,0 +1,9 @@
+name: scoary2
+label: Scoary2
+upstream: {source: pypi, package: scoary-2}
+version: 0.0.16
+env: env.yaml
+entry: [python, run.py]
+threads: 4
+timeout_min: 60
+variants: {scoary2: Scoary2}

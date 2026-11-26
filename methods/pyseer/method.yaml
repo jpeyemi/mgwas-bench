@@ -1,0 +1,10 @@
+name: pyseer
+label: FaST-LMM (pyseer)
+# installed from the GitHub tag (see env.yaml); bioconda carries the same versions
+upstream: {source: github, repo: mgalardini/pyseer, tags: true}
+version: 1.4.2
+env: env.yaml
+entry: [python, run.py]
+threads: 4
+timeout_min: 60
+variants: {pyseer: FaST-LMM (pyseer)}

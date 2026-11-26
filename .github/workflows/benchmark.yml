@@ -1,0 +1,244 @@
+# Run a benchmark tier for one or more methods.
+#
+# - bump/* PRs (opened by check-releases.yml) and PRs labelled "bump" / "benchmark":
+#   quick tier for the methods the PR changes; results are uploaded as artifacts only.
+# - push to main touching methods/**: quick tier for the changed methods, and the scores
+#   (results/scores/**) are committed back to main, then the Pages site is rebuilt.
+# - workflow_dispatch: any methods / tier / runner. Use tier=full with a self-hosted runner
+#   for slow methods: GitHub-hosted runners stop jobs after 6 h and have 4 vCPU.
+name: Benchmark
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths: ["methods/**"]
+  push:
+    branches: [main]
+    paths: ["methods/**"]
+  workflow_dispatch:
+    inputs:
+      methods:
+        description: "Methods (space or comma separated, or 'all'). Empty = methods changed vs main (or by the last commit on main)."
+        type: string
+        default: ""
+      tier:
+        description: Benchmark tier
+        type: choice
+        options: [quick, smoke, full]
+        default: quick
+      runs_on:
+        description: "Runner label, or a JSON list of labels, e.g. [\"self-hosted\",\"linux\",\"x64\"]"
+        type: string
+        default: ubuntu-latest
+      publish:
+        description: Commit scores to main (only when run on main)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  # one run per branch / PR (newer pushes cancel older runs); runs on main never cancel each other
+  group: benchmark-${{ github.head_ref || github.ref_name }}-${{ (github.ref_name == 'main' && github.event_name != 'pull_request') && github.run_id || 'branch' }}
+  cancel-in-progress: true
+
+env:
+  BENCH_CONDA: micromamba
+  BENCH_ENVS: ${{ github.workspace }}/.envs
+  # optional repository variable: install an unreleased SimPhyNI (pip spec, e.g.
+  # git+https://github.com/<owner>/SimPhyNI@<branch>) instead of the v<version> tag
+  SIMPHYNI_SRC: ${{ vars.SIMPHYNI_SRC }}
+  TIER: ${{ inputs.tier || 'quick' }}
+  PYTHONUNBUFFERED: "1"
+
+defaults:
+  run:
+    shell: bash -el {0}
+
+jobs:
+  select:
+    name: select methods
+    # on PRs only for release bumps or when explicitly labelled
+    if: >-
+      github.event_name != 'pull_request' ||
+      startsWith(github.head_ref, 'bump/') ||
+      startsWith(github.event.pull_request.title, 'Bump ') ||
+      contains(github.event.pull_request.labels.*.name, 'bump') ||
+      contains(github.event.pull_request.labels.*.name, 'benchmark')
+    runs-on: ubuntu-latest
+    outputs:
+      methods: ${{ steps.sel.outputs.methods }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: sel
+        name: Methods to run
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT: ${{ inputs.methods }}
+          IS_MAIN: ${{ github.ref_name == 'main' && github.event_name != 'pull_request' }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          all=$(ls methods/*/method.yaml 2>/dev/null | cut -d/ -f2 | sort -u || true)
+          cand=""
+          if [ -n "${INPUT// /}" ]; then
+            cand=$(echo "$INPUT" | tr ',' ' ')
+            [ "$(echo $cand)" = all ] && cand="$all"
+          else
+            if [ "$EVENT" = pull_request ]; then
+              base="$PR_BASE"
+            elif [ "$EVENT" = push ] && [ -n "$PUSH_BEFORE" ] && ! [[ "$PUSH_BEFORE" =~ ^0+$ ]] \
+                 && git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+              base="$PUSH_BEFORE"
+            elif [ "$IS_MAIN" = true ]; then
+              base=$(git rev-parse -q --verify HEAD~1 || true)
+            else
+              git fetch -q origin main || true
+              base=$(git merge-base origin/main HEAD 2>/dev/null || true)
+            fi
+            if [ -z "$base" ]; then
+              cand="$all"     # no usable base commit (first commit / unrelated history)
+            else
+              cand=$(git diff --name-only "$base" HEAD | sed -n 's|^methods/\([^/]*\)/.*|\1|p' | sort -u)
+            fi
+          fi
+          sel=""
+          for m in $cand; do
+            if [ -f "methods/$m/method.yaml" ]; then sel="$sel $m"; else echo "::warning::no method '$m'"; fi
+          done
+          json=$(printf '%s\n' $sel | python3 -c 'import sys, json; print(json.dumps(sorted({l.strip() for l in sys.stdin if l.strip()})))')
+          echo "methods=$json" | tee -a "$GITHUB_OUTPUT"
+
+  run:
+    name: ${{ inputs.tier || 'quick' }} ${{ matrix.method }}
+    needs: select
+    if: needs.select.outputs.methods != '[]'
+    runs-on: ${{ inputs.runs_on && (startsWith(inputs.runs_on, '[') && fromJSON(inputs.runs_on) || inputs.runs_on) || 'ubuntu-latest' }}
+    # GitHub-hosted runners cap jobs at 6 h regardless; self-hosted runners may go longer
+    timeout-minutes: ${{ inputs.tier == 'full' && 4320 || 355 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        method: ${{ fromJSON(needs.select.outputs.methods) }}
+    env:
+      METHOD: ${{ matrix.method }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: bench
+          create-args: >-
+            python=3.12 numpy pandas pyarrow pyyaml packaging certifi
+          condarc: |
+            channels: [conda-forge]
+          cache-environment: true
+          init-shell: bash
+      - name: Cache method environment
+        uses: actions/cache@v4
+        with:
+          path: .envs/${{ matrix.method }}-*
+          key: menv-${{ runner.os }}-${{ runner.arch }}-${{ matrix.method }}-${{ hashFiles(format('methods/{0}/env.yaml', matrix.method), format('methods/{0}/method.yaml', matrix.method), format('methods/{0}/post_install.sh', matrix.method)) }}
+      - id: meta
+        name: Method version
+        run: |
+          v=$(python -c "import os; from bench.methods import Method; print(Method.load(os.environ['METHOD']).version)")
+          echo "version=$v" | tee -a "$GITHUB_OUTPUT"
+      - name: Build environment
+        run: python -m bench env "$METHOD"
+      - id: run
+        name: Run ${{ inputs.tier || 'quick' }} tier
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set +e
+          python -m bench run "$METHOD" --tier "$TIER"
+          rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          f="results/scores/$TIER/$METHOD@$VERSION.csv"
+          {
+            echo "### $METHOD $VERSION ($TIER tier), exit code $rc"
+            echo '```'
+            if [ -f "$f" ]; then
+              python - "$f" <<'PY' || echo "(could not render $f)"
+          import sys, pandas as pd
+          d = pd.read_csv(sys.argv[1])
+          cols = [c for c in ("label", "dataset", "status", "recall_BH@0.05", "fdp_BH@0.05",
+                              "null_fpr@0.05", "avg_precision", "wall_s") if c in d]
+          print(d[cols].to_string(index=False, float_format=lambda x: f"{x:.3g}"))
+          PY
+            else
+              echo "no scores written"
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+      - name: Upload raw results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ env.TIER }}-${{ matrix.method }}-${{ steps.meta.outputs.version }}
+          path: results/raw/${{ env.TIER }}/${{ matrix.method }}
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Upload scores
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scores-${{ env.TIER }}-${{ matrix.method }}
+          path: results/scores/${{ env.TIER }}/${{ matrix.method }}@${{ steps.meta.outputs.version }}.csv
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Fail if any dataset failed
+        if: steps.run.outputs.rc != '0'
+        run: |
+          echo "::error::bench run $METHOD --tier $TIER exited with ${{ steps.run.outputs.rc }} (see log above)"
+          exit 1
+
+  publish:
+    name: commit scores
+    needs: [select, run]
+    # publish whatever was scored, including failures (they appear as status=error rows)
+    if: >-
+      !cancelled() &&
+      needs.select.outputs.methods != '[]' &&
+      github.event_name != 'pull_request' &&
+      github.ref_name == 'main' &&
+      (github.event_name != 'workflow_dispatch' || inputs.publish)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # push results/scores to main
+      actions: write    # dispatch pages.yml (pushes made with GITHUB_TOKEN trigger no workflows)
+    # no concurrency group: GitHub keeps only one pending run per group and would drop
+    # scores; publishes touch different files, and the pull --rebase retry loop handles races
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: scores-${{ env.TIER }}-*
+          path: results/scores/${{ env.TIER }}
+          merge-multiple: true
+      - name: Commit and push
+        env:
+          METHODS: ${{ join(fromJSON(needs.select.outputs.methods), ', ') }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/scores
+          if git diff --cached --quiet; then echo "no score changes"; exit 0; fi
+          git commit -m "results: $TIER scores for $METHODS" -m "From run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase -q origin main && git push origin HEAD:main; then exit 0; fi
+            sleep $((i * 10))
+          done
+          echo "::error::could not push scores"; exit 1
+      - name: Rebuild site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "${{ github.repository }}" --ref main

@@ -1,0 +1,16 @@
+name: simphyni
+label: SimPhyNI
+upstream: {source: conda, channel: bioconda, package: simphyni}
+version: 3.0.0
+env: env.yaml
+entry: [python, run.py]
+threads: 4
+timeout_min: 180
+variants: {simphyni: SimPhyNI}
+notes: >
+  Runs the command-line workflow (`simphyni run`) with its defaults (weighted anchored null, GPD
+  tail, refinement), all-vs-all over the traits in the pair list, then keeps the requested pairs
+  and their raw p-values (pval_naive from simphyni_results_long). Trait prevalence filters are
+  opened to [0, 1] so no requested pair is dropped; a fixed --seed makes runs reproducible.
+  Installed by post_install.sh from $SIMPHYNI_SRC (a local checkout or pip spec), defaulting to
+  the GitHub tag v<version>.

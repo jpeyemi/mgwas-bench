@@ -1,0 +1,138 @@
+# Checks on every push / PR: dataset checksums, unit tests, and the smoke tier for the
+# methods a change touches (all methods on pushes to main or when shared code changes).
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["results/**", "site/**", "**.md"]
+  pull_request:
+    paths-ignore: ["results/**", "site/**", "**.md"]
+  workflow_dispatch:   # also dispatched by check-releases.yml on bump/* branches
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.head_ref || github.ref_name }}-${{ github.ref_name == 'main' && github.run_id || 'branch' }}
+  cancel-in-progress: true
+
+env:
+  BENCH_CONDA: micromamba
+  BENCH_ENVS: ${{ github.workspace }}/.envs
+  # optional repository variable: install an unreleased SimPhyNI (pip spec, e.g.
+  # git+https://github.com/<owner>/SimPhyNI@<branch>) instead of the v<version> tag
+  SIMPHYNI_SRC: ${{ vars.SIMPHYNI_SRC }}
+  PYTHONUNBUFFERED: "1"
+
+defaults:
+  run:
+    shell: bash -el {0}
+
+jobs:
+  core:
+    name: data + unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: bench
+          create-args: >-
+            python=3.12 numpy pandas pyarrow pyyaml packaging certifi pytest
+          condarc: |
+            channels: [conda-forge]
+          cache-environment: true
+          init-shell: bash
+      - name: Verify dataset checksums
+        run: python -m bench data verify
+      - name: Unit tests
+        run: python -m pytest tests -q
+      - name: Method registry loads
+        run: python -m bench list
+
+  select:
+    name: select methods
+    runs-on: ubuntu-latest
+    outputs:
+      methods: ${{ steps.sel.outputs.methods }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: sel
+        name: Changed methods
+        env:
+          EVENT: ${{ github.event_name }}
+          IS_MAIN: ${{ github.ref_name == 'main' && github.event_name != 'pull_request' }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          all=$(ls methods/*/method.yaml 2>/dev/null | cut -d/ -f2 | sort -u || true)
+          if [ "$IS_MAIN" = true ]; then
+            sel="$all"            # every push to main smoke-tests every method
+          else
+            if [ "$EVENT" = pull_request ]; then
+              base="$PR_BASE"
+            else
+              git fetch -q origin main || true
+              base=$(git merge-base origin/main HEAD 2>/dev/null || git rev-parse -q --verify HEAD~1 || true)
+            fi
+            if [ -n "$base" ]; then files=$(git diff --name-only "$base" HEAD); else files="config/tiers.yaml"; fi
+            echo "changed files:"; echo "$files" | sed 's/^/  /'
+            if grep -qE '^(bench/(methods|data|metrics|__main__)\.py|config/tiers\.yaml|\.github/workflows/ci\.yml)$' <<< "$files"; then
+              sel="$all"          # shared code changed
+            else
+              sel=""
+              for m in $(echo "$files" | sed -n 's|^methods/\([^/]*\)/.*|\1|p' | sort -u); do
+                if [ -f "methods/$m/method.yaml" ]; then sel="$sel $m"; fi
+              done
+            fi
+          fi
+          json=$(printf '%s\n' $sel | python3 -c 'import sys, json; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
+          echo "methods=$json" | tee -a "$GITHUB_OUTPUT"
+
+  smoke:
+    name: smoke ${{ matrix.method }}
+    needs: select
+    if: needs.select.outputs.methods != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        method: ${{ fromJSON(needs.select.outputs.methods) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: bench
+          create-args: >-
+            python=3.12 numpy pandas pyarrow pyyaml packaging certifi
+          condarc: |
+            channels: [conda-forge]
+          cache-environment: true
+          init-shell: bash
+      - name: Cache method environment
+        uses: actions/cache@v4
+        with:
+          path: .envs/${{ matrix.method }}-*
+          key: menv-${{ runner.os }}-${{ runner.arch }}-${{ matrix.method }}-${{ hashFiles(format('methods/{0}/env.yaml', matrix.method), format('methods/{0}/method.yaml', matrix.method), format('methods/{0}/post_install.sh', matrix.method)) }}
+      - name: Build environment
+        env:
+          METHOD: ${{ matrix.method }}
+        run: python -m bench env "$METHOD"
+      - name: Smoke tier
+        env:
+          METHOD: ${{ matrix.method }}
+        run: python -m bench run "$METHOD" --tier smoke
+      - name: Upload raw results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-raw-${{ matrix.method }}
+          path: results/raw/smoke/${{ matrix.method }}
+          if-no-files-found: ignore
+          retention-days: 14
