@@ -15,4 +15,5 @@ notes: >
   Installed by post_install.sh from the GitHub tag v<version> (jpeyemi/SimPhyNI), or from
   $SIMPHYNI_SRC (a local checkout or pip spec) when set.
 # cluster resources per task for the full tier (see hpc/sherlock/)
-hpc: {cpus: 8, mem_gb: 16, hours: 3, batch: 8}
+# measured on Sherlock (pilot): ~5 min and 4.0 GB peak per full dataset at 8 CPUs
+hpc: {cpus: 8, mem_gb: 8, hours: 2, batch: 8}
