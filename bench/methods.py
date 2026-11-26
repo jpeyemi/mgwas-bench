@@ -140,17 +140,20 @@ def score_path(tier: str, m: Method) -> Path:
 
 
 # Runs the wrapper in a fresh process so RUSAGE_CHILDREN covers this run's subtree only.
+# It records peak RSS and CPU time (user + sys), which stays comparable on a loaded machine.
 _LAUNCHER = ("import resource, subprocess, sys; rc = subprocess.run(sys.argv[2:]).returncode; "
-             "open(sys.argv[1], 'w').write(str(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)); "
+             "u = resource.getrusage(resource.RUSAGE_CHILDREN); "
+             "open(sys.argv[1], 'w').write(f'{u.ru_maxrss} {u.ru_utime + u.ru_stime}'); "
              "sys.exit(rc)")
 
 
-def _maxrss_mb(path: Path) -> float | None:
+def _usage(path: Path) -> tuple[float | None, float | None]:
     try:
-        r = int(path.read_text())
+        rss, cpu = path.read_text().split()
     except (OSError, ValueError):
-        return None
-    return r / 2**20 if platform.system() == "Darwin" else r / 2**10
+        return None, None
+    rss = int(rss) / (2**20 if platform.system() == "Darwin" else 2**10)
+    return round(rss, 1), round(float(cpu), 1)
 
 
 def run_one(m: Method, ds: D.Dataset, prefix: Path, tier: str, threads: int | None = None,
@@ -181,9 +184,9 @@ def run_one(m: Method, ds: D.Dataset, prefix: Path, tier: str, threads: int | No
     except subprocess.TimeoutExpired:
         status, err = "timeout", f"exceeded {m.timeout_min} min"
     wall = time.perf_counter() - t0
-    rss = _maxrss_mb(rss_file)
+    rss, cpu = _usage(rss_file)
     meta = {"method": m.name, "version": m.version, "dataset": ds.id, "tier": tier, "status": status,
-            "wall_s": round(wall, 2), "max_rss_mb": round(rss, 1) if rss else None,
+            "wall_s": round(wall, 2), "cpu_s": cpu, "max_rss_mb": rss,
             "threads": threads, "platform": f"{platform.system()}-{platform.machine()}",
             "date": datetime.now(timezone.utc).isoformat(timespec="seconds"), "error": err}
     res_csv = outdir / "results.csv"
@@ -233,7 +236,7 @@ def score_method(name: str, tier: str) -> pd.DataFrame:
         ds = D.load_dataset(ds_id, tier)
         base = {"method": m.name, "version": m.version, "tier": tier, "dataset": ds_id, "tree": ds.tree,
                 "effect_size": float(ds.pairs.effect_size.iloc[0]), "status": meta["status"],
-                "wall_s": meta["wall_s"], "max_rss_mb": meta["max_rss_mb"], "threads": meta["threads"],
+                "wall_s": meta["wall_s"], "cpu_s": meta.get("cpu_s"), "max_rss_mb": meta["max_rss_mb"], "threads": meta["threads"],
                 "platform": meta["platform"], "date": meta["date"]}
         if meta["status"] != "ok":
             rows.append({**base, "variant": m.name, "label": m.label})

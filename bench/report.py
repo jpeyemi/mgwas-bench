@@ -35,13 +35,18 @@ def _version_key(v: str):
         return (1, v)
 
 
+def short_version(v: str) -> str:
+    """Commit-pinned versions are shown as 12-character SHAs."""
+    return v[:12] if len(v) > 12 and all(c in "0123456789abcdef" for c in v) else v
+
+
 def summarize(df: pd.DataFrame) -> pd.DataFrame:
     """One row per (tier, method, variant, version)."""
     rows = []
     for (tier, method, variant, version), g in df.groupby(["tier", "method", "variant", "version"]):
         ok = g[g.status == "ok"]
         assoc = ok[ok.effect_size > 0]
-        r = {"tier": tier, "method": method, "variant": variant, "version": version,
+        r = {"tier": tier, "method": method, "variant": variant, "version": short_version(version),
              "label": g.label.iloc[0], "n_datasets": g.dataset.nunique(),
              "n_failed": int((g.status != "ok").sum()), "date": g.date.max()}
         for sel in ("BH@0.05", "BY@0.01"):
@@ -72,13 +77,13 @@ def summarize(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def by_effect(df: pd.DataFrame) -> pd.DataFrame:
-    ok = df[df.status == "ok"]
+    ok = df[df.status == "ok"].assign(version=df.version.map(short_version))
     cols = ["recall_BH@0.05", "fdp_BH@0.05", "avg_precision", "null_fpr@0.05"]
     return ok.groupby(["tier", "method", "variant", "version", "label", "effect_size"])[cols].mean().reset_index()
 
 
 def by_stratum(df: pd.DataFrame) -> pd.DataFrame:
-    ok = df[(df.status == "ok") & (df.effect_size > 0)]
+    ok = df[(df.status == "ok") & (df.effect_size > 0)].assign(version=df.version.map(short_version))
     cols = [c for c in ok.columns if c.startswith("recall_BH@0.05[")]
     out = ok.groupby(["tier", "method", "variant", "version", "label"])[cols].mean().reset_index()
     return out.rename(columns={c: c.split("[")[1].rstrip("]") for c in cols})

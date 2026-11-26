@@ -1,0 +1,23 @@
+name: treewas
+label: treeWAS
+# GitHub-only. The repo's tags (v1.0 2018, v1.1 2019) predate years of bug fixes on
+# master (ASR / snps.sim fixes 2024-25, pryr removal 2026), so we track master commits
+# and pin a 12-char commit SHA. Quoted so YAML never reads a SHA as a number.
+upstream: {source: github, repo: caitiecollins/treeWAS, commits: true}
+version: "f44fe94e394d"
+env: env.yaml
+entry: [Rscript, run.R]
+threads: 4
+timeout_min: 240
+variants:
+  terminal: "treeWAS Terminal"
+  simultaneous: "treeWAS Simultaneous"
+  subsequent: "treeWAS Subsequent"
+notes: >
+  As in the SimPhyNI paper: every trait is used in turn as the phenotype against the full
+  trait matrix as genotypes (phen.type discrete, p.value = 1, no correction), so each pair
+  is tested in both orientations; the orientation with the larger |score| is kept.
+  Direction = sign of the treeWAS score.
+# Smoke only on CI: at the paper's settings cost grows with traits^2: ~13 CPU-h per quick dataset, ~250 CPU-h per full dataset.
+# Run quick/full on HPC or a self-hosted runner (benchmark.yml runs_on input).
+tiers: [smoke]

@@ -1,0 +1,16 @@
+name: pagel
+label: Pagel's test
+# phytools::fitPagel (Pagel 1994), ARD dependent vs independent model, LRT p-value
+upstream: {source: cran, package: phytools}
+version: 2.5-2
+env: env.yaml
+entry: [Rscript, run.R]
+threads: 4
+timeout_min: 360
+variants: {pagel: "Pagel's test"}
+notes: >
+  fitPagel(method = "fitMk", model = "ARD", dep.var = "xy") per pair, as in the SimPhyNI paper.
+  Direction from the fitted dependent Q matrix (gain into 11 vs loss out of 11), as in the paper.
+# Smoke only on CI: at the paper's settings ~60 CPU-s per pair: ~13 CPU-h per quick dataset, ~60 CPU-h per full dataset.
+# Run quick/full on HPC or a self-hosted runner (benchmark.yml runs_on input).
+tiers: [smoke]

@@ -10,17 +10,17 @@ automatically when it publishes a new release.
 - **Metrics:** [METRICS.md](METRICS.md).
 - **Methods and pinned versions:** [`methods/`](methods/).
 
-| Method | Source of releases |
-|---|---|
-| SimPhyNI | bioconda `simphyni` |
-| Scoary2 | PyPI `scoary-2` |
-| Pagel's test (phytools `fitPagel`) | CRAN `phytools` |
-| treeWAS (terminal / simultaneous / subsequent) | GitHub `caitiecollins/treeWAS` |
-| FaST-LMM via pyseer | GitHub `mgalardini/pyseer` tags |
-| Coinfinder | bioconda `coinfinder` |
-| GOLDfinder | GitHub `fbaumdicker/goldfinder` |
-| SpydrPick | bioconda `spydrpick` |
-| Fisher's exact (phylogeny-unaware reference) | PyPI `scipy` |
+| Method | Source of releases | Tiers |
+|---|---|---|
+| SimPhyNI | bioconda `simphyni` (3.0.0 installed from source until released) | smoke, quick, full |
+| Scoary2 | PyPI `scoary-2` | smoke, quick, full |
+| FaST-LMM via pyseer | GitHub `mgalardini/pyseer` tags | smoke, quick, full |
+| Coinfinder | bioconda `coinfinder` (Linux / osx-64 only) | smoke, quick, full |
+| GOLDfinder (4 scores) | GitHub `fbaumdicker/goldfinder` commits | smoke, quick, full |
+| Fisher's exact (phylogeny-unaware reference) | PyPI `scipy` | smoke, quick, full |
+| Pagel's test (phytools `fitPagel`) | CRAN `phytools` | smoke (≈13 CPU-h per quick dataset) |
+| treeWAS (terminal / simultaneous / subsequent) | GitHub `caitiecollins/treeWAS` commits | smoke (≈13 CPU-h per quick dataset) |
+| SpydrPick | bioconda `spydrpick` (Linux / osx-64 only) | none yet: not yet run (needs Linux CI) |
 
 ## How it stays current
 
