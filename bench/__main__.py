@@ -28,6 +28,17 @@ def main(argv=None):
     s.add_argument("--threads", type=int)
     s.add_argument("--prefix", help="use this existing environment instead of building one")
     s.add_argument("--keep", action="store_true", help="keep the work directory")
+    s.add_argument("--shard", help="K/N: run only slice K (0-based) of N of each dataset's pairs")
+    s.add_argument("--no-score", action="store_true", help="skip scoring (cluster array tasks)")
+
+    s = sub.add_parser("merge", help="combine finished shards, then score")
+    s.add_argument("methods", nargs="+")
+    s.add_argument("--tier", default="full")
+
+    s = sub.add_parser("tasks", help="write the cluster task table for a tier")
+    s.add_argument("methods", nargs="+", help="method names, or 'all'")
+    s.add_argument("--tier", default="full")
+    s.add_argument("--todo", action="store_true", help="only tasks without a finished result")
 
     s = sub.add_parser("score", help="re-score raw results")
     s.add_argument("methods", nargs="+")
@@ -64,7 +75,11 @@ def main(argv=None):
                 print(f"skip {n}: not enabled for tier {a.tier}")
                 continue
             if a.cmd == "run":
-                df = MM.run_method(n, a.tier, a.datasets, a.threads, a.prefix, a.keep)
+                shard = tuple(int(x) for x in a.shard.split("/")) if a.shard else None
+                df = MM.run_method(n, a.tier, a.datasets, a.threads, a.prefix, a.keep, shard,
+                                   score=not a.no_score)
+                if a.no_score:
+                    continue
             else:
                 df = MM.score_method(n, a.tier)
             failed += int((df.status != "ok").sum()) if len(df) else 1
@@ -73,6 +88,30 @@ def main(argv=None):
             if len(df):
                 print(df[cols].to_string(index=False, float_format=lambda x: f"{x:.3g}"))
         return 1 if failed else 0
+    elif a.cmd == "merge":
+        names = MM.all_methods() if a.methods == ["all"] else a.methods
+        for n in names:
+            left = MM.merge_shards(n, a.tier)
+            df = MM.score_method(n, a.tier)
+            ok = int((df.status == "ok").sum()) if len(df) else 0
+            print(f"{n}: {ok} dataset rows scored" + (f"; incomplete: {', '.join(left)}" if left else ""))
+    elif a.cmd == "tasks":
+        names = MM.all_methods() if a.methods == ["all"] else a.methods
+        print("method\tdataset\tshard\tcpus\tmem_gb\thours")
+        for n in names:
+            m = MM.Method.load(n)
+            if a.tier not in m.tiers:
+                continue
+            k = m.shards(a.tier)
+            h = m.hpc
+            for ds in D.tier_datasets(a.tier):
+                for i in range(k):
+                    sh = (i, k) if k > 1 else None
+                    if a.todo and (MM.raw_path(a.tier, m, ds, sh).with_suffix(".json").exists()
+                                   or MM.raw_path(a.tier, m, ds).with_suffix(".json").exists()):
+                        continue
+                    print(f"{n}\t{ds}\t{f'{i}/{k}' if sh else '-'}\t{h.get('cpus', m.threads)}\t"
+                          f"{h.get('mem_gb', 8)}\t{h.get('hours', 2)}")
     elif a.cmd == "report":
         from . import report
         report.build(a.tiers)

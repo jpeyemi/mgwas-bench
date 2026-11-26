@@ -185,6 +185,13 @@ class Dataset:
         self.pairs[["trait1", "trait2"]].to_csv(paths["pairs"], index=False)
         return paths
 
+    def shard(self, k: int, n: int) -> "Dataset":
+        """Slice k of n of the pairs, grouped by trait1 so methods that run each trait as a
+        phenotype (treeWAS, pyseer) repeat little work across shards. The trait matrix is
+        kept whole, so methods whose null depends on all traits (treeWAS) are unchanged."""
+        g = _rank(self.pairs.trait1) % n
+        return Dataset(self.id, self.tree_path, self.traits, self.pairs[g == k].reset_index(drop=True))
+
 
 def load_dataset(ds_id: str, tier: str = "full") -> Dataset:
     tree, es = ds_id.split("/")

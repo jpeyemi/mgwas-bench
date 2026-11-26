@@ -1,4 +1,4 @@
-# mgwas-benchmark
+# mgwas-bench
 
 A continuously updated benchmark of methods that test **associations between binary traits on a
 phylogeny**, the microbial GWAS / gene co-occurrence setting. It reproduces the synthetic benchmark
@@ -18,9 +18,9 @@ automatically when it publishes a new release.
 | Coinfinder | bioconda `coinfinder` (Linux / osx-64 only) | smoke, quick, full |
 | GOLDfinder (4 scores) | GitHub `fbaumdicker/goldfinder` commits | smoke, quick, full |
 | Fisher's exact (phylogeny-unaware reference) | PyPI `scipy` | smoke, quick, full |
-| Pagel's test (phytools `fitPagel`) | CRAN `phytools` | smoke (≈13 CPU-h per quick dataset) |
-| treeWAS (terminal / simultaneous / subsequent) | GitHub `caitiecollins/treeWAS` commits | smoke (≈13 CPU-h per quick dataset) |
-| SpydrPick | bioconda `spydrpick` (Linux / osx-64 only) | none yet: not yet run (needs Linux CI) |
+| Pagel's test (phytools `fitPagel`) | CRAN `phytools` | smoke, full (on Sherlock; ≈13 CPU-h per quick dataset) |
+| treeWAS (terminal / simultaneous / subsequent) | GitHub `caitiecollins/treeWAS` commits | smoke, full (on Sherlock) |
+| SpydrPick | bioconda `spydrpick` (Linux / osx-64 only) | smoke, full (first run on Linux CI / Sherlock) |
 
 ## How it stays current
 
@@ -36,9 +36,8 @@ check-releases.yml (weekly)  ──►  PR "Bump <method> to <version>"  (edits 
 ```
 
 Results are kept per version (`results/scores/<tier>/<method>@<version>.csv`), so the site shows
-each method's history across releases. The full tier is dispatched by hand
-(`benchmark.yml`, `tier: full`, optionally `runs_on` a self-hosted runner) because Pagel and
-treeWAS exceed the 6-hour limit of hosted runners at full size.
+each method's history across releases. The full tier runs on Sherlock as sharded SLURM arrays and commits its scores back; see
+[hpc/sherlock/README.md](hpc/sherlock/README.md).
 
 ## Data
 

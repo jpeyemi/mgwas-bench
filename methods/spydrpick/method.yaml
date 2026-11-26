@@ -15,8 +15,10 @@ variants: {spydrpick: SpydrPick}
 # SSE/AVX intrinsics and the pre-2021 TBB API. To enable: run
 # `python -m bench run spydrpick --tier smoke` on linux-64 (CI) or a Mac with
 # Rosetta, check the edges-file parsing, then set tiers to [smoke, quick, full].
-tiers: []
+tiers: [smoke, full]
 notes: >-
   Not yet run: bioconda ships only linux-64/osx-64 builds and the dev machine is
   arm64 without Rosetta. Wrapper ports the paper's runSpydrPick.py (raw MI for all
   pairs, empirical p from the MI distribution, sign from the tip 2x2 log odds ratio).
+# cluster resources per task for the full tier (see hpc/sherlock/)
+hpc: {cpus: 4, mem_gb: 8, hours: 2}

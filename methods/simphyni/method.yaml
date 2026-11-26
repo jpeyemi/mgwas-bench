@@ -14,3 +14,5 @@ notes: >
   opened to [0, 1] so no requested pair is dropped; a fixed --seed makes runs reproducible.
   Installed by post_install.sh from $SIMPHYNI_SRC (a local checkout or pip spec), defaulting to
   the GitHub tag v<version>.
+# cluster resources per task for the full tier (see hpc/sherlock/)
+hpc: {cpus: 8, mem_gb: 16, hours: 2}

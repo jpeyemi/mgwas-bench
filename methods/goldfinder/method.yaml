@@ -26,3 +26,5 @@ notes: >
   ~3.5 CPU-min at 4,000, ~22 at 10,000 and an extrapolated ~9 CPU-h at 50,000. Null-pair
   p-value calibration was the same at 2,000, 5,000 and 10,000. For the same reason the
   paper's 500-trait batches are not used (batches only above 4,000 traits).
+# cluster resources per task for the full tier (see hpc/sherlock/)
+hpc: {cpus: 4, mem_gb: 32, hours: 16}

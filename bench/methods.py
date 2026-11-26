@@ -60,6 +60,8 @@ class Method:
     variants: dict = field(default_factory=dict)
     tiers: list = field(default_factory=lambda: ["smoke", "quick", "full"])
     macos_subdir: str | None = None   # e.g. osx-64 when bioconda has no osx-arm64 build
+    # cluster resources per task: {cpus, mem_gb, hours, shards: {tier: n}}
+    hpc: dict = field(default_factory=dict)
     notes: str = ""
 
     @classmethod
@@ -75,6 +77,9 @@ class Method:
 
     def env_spec(self) -> str:
         return (self.dir / self.env).read_text().replace("{version}", self.version)
+
+    def shards(self, tier: str) -> int:
+        return int(self.hpc.get("shards", {}).get(tier, 1))
 
     def variant_label(self, v: str) -> str:
         return self.variants.get(v, self.label if v == self.name else f"{self.label} ({v})")
@@ -131,8 +136,9 @@ def _resolve_entry(m: Method, prefix: Path) -> list[str]:
 # --------------------------------------------------------------------------
 # Running
 # --------------------------------------------------------------------------
-def raw_path(tier: str, m: Method, ds_id: str) -> Path:
-    return RESULTS / "raw" / tier / m.name / m.version / (ds_id.replace("/", "__") + ".parquet")
+def raw_path(tier: str, m: Method, ds_id: str, shard: tuple[int, int] | None = None) -> Path:
+    stem = ds_id.replace("/", "__") + (f".s{shard[0]}of{shard[1]}" if shard else "")
+    return RESULTS / "raw" / tier / m.name / m.version / (stem + ".parquet")
 
 
 def score_path(tier: str, m: Method) -> Path:
@@ -157,8 +163,8 @@ def _usage(path: Path) -> tuple[float | None, float | None]:
 
 
 def run_one(m: Method, ds: D.Dataset, prefix: Path, tier: str, threads: int | None = None,
-            keep: bool = False) -> dict:
-    out = raw_path(tier, m, ds.id)
+            keep: bool = False, shard: tuple[int, int] | None = None) -> dict:
+    out = raw_path(tier, m, ds.id, shard)
     meta_p = out.with_suffix(".json")
     if out.exists() and meta_p.exists():
         return json.loads(meta_p.read_text())
@@ -177,15 +183,18 @@ def run_one(m: Method, ds: D.Dataset, prefix: Path, tier: str, threads: int | No
     t0 = time.perf_counter()
     status, err = "ok", ""
     try:
-        proc = subprocess.run(cmd, env=env, capture_output=True, text=True, errors="replace", timeout=m.timeout_min * 60)
+        timeout_min = int(os.environ.get("BENCH_TIMEOUT_MIN", m.timeout_min))   # set by cluster jobs
+        proc = subprocess.run(cmd, env=env, capture_output=True, text=True, errors="replace",
+                              timeout=timeout_min * 60)
         (work / "log.txt").write_text(proc.stdout + "\n" + proc.stderr)
         if proc.returncode != 0:
             status, err = "error", proc.stderr[-2000:]
     except subprocess.TimeoutExpired:
-        status, err = "timeout", f"exceeded {m.timeout_min} min"
+        status, err = "timeout", f"exceeded {timeout_min} min"
     wall = time.perf_counter() - t0
     rss, cpu = _usage(rss_file)
     meta = {"method": m.name, "version": m.version, "dataset": ds.id, "tier": tier, "status": status,
+            "shard": list(shard) if shard else None, "n_pairs": len(ds.pairs),
             "wall_s": round(wall, 2), "cpu_s": cpu, "max_rss_mb": rss,
             "threads": threads, "platform": f"{platform.system()}-{platform.machine()}",
             "date": datetime.now(timezone.utc).isoformat(timespec="seconds"), "error": err}
@@ -212,16 +221,48 @@ def run_one(m: Method, ds: D.Dataset, prefix: Path, tier: str, threads: int | No
 
 
 def run_method(name: str, tier: str, datasets: list[str] | None = None, threads: int | None = None,
-               prefix: Path | None = None, keep: bool = False) -> pd.DataFrame:
+               prefix: Path | None = None, keep: bool = False,
+               shard: tuple[int, int] | None = None, score: bool = True) -> pd.DataFrame:
+    """Run a method on a tier. With ``shard=(k, n)`` only that slice of each dataset's
+    pairs is run (for cluster arrays); ``merge_shards`` reassembles them."""
     m = Method.load(name)
     prefix = Path(prefix).resolve() if prefix else ensure_env(m)
-    rows = []
     for ds_id in datasets or D.tier_datasets(tier):
         ds = D.load_dataset(ds_id, tier)
-        meta = run_one(m, ds, prefix, tier, threads, keep)
-        print(f"  [{m.name} {m.version}] {ds_id}: {meta['status']} {meta['wall_s']} s", flush=True)
-        rows.append(meta)
-    return score_method(name, tier)
+        if shard:
+            ds = ds.shard(*shard)
+        meta = run_one(m, ds, prefix, tier, threads, keep, shard)
+        tag = f" shard {shard[0]}/{shard[1]}" if shard else ""
+        print(f"  [{m.name} {m.version}] {ds_id}{tag}: {meta['status']} {meta['wall_s']} s", flush=True)
+    return score_method(name, tier) if score else pd.DataFrame()
+
+
+def merge_shards(name: str, tier: str) -> list[str]:
+    """Combine finished shards into per-dataset results; returns datasets still incomplete."""
+    m = Method.load(name)
+    n = m.shards(tier)
+    incomplete = []
+    for ds_id in D.tier_datasets(tier):
+        out = raw_path(tier, m, ds_id)
+        if n == 1 or out.with_suffix(".json").exists():
+            continue
+        parts = [raw_path(tier, m, ds_id, (k, n)) for k in range(n)]
+        metas = [json.loads(p.with_suffix(".json").read_text()) for p in parts if p.with_suffix(".json").exists()]
+        if len(metas) < n:
+            incomplete.append(f"{ds_id} ({len(metas)}/{n} shards)")
+            continue
+        bad = [x for x in metas if x["status"] != "ok"]
+        meta = dict(metas[0], shard=None, n_pairs=sum(x["n_pairs"] for x in metas),
+                    wall_s=round(sum(x["wall_s"] for x in metas), 2),
+                    cpu_s=round(sum(x["cpu_s"] or 0 for x in metas), 1),
+                    max_rss_mb=max((x["max_rss_mb"] or 0) for x in metas) or None,
+                    date=max(x["date"] for x in metas), n_shards=n,
+                    status=bad[0]["status"] if bad else "ok",
+                    error="; ".join(f"shard {x['shard']}: {x['error'][-300:]}" for x in bad))
+        if not bad:
+            pd.concat([pd.read_parquet(p) for p in parts]).to_parquet(out, index=False)
+        out.with_suffix(".json").write_text(json.dumps(meta, indent=1))
+    return incomplete
 
 
 def score_method(name: str, tier: str) -> pd.DataFrame:
@@ -236,7 +277,7 @@ def score_method(name: str, tier: str) -> pd.DataFrame:
         ds = D.load_dataset(ds_id, tier)
         base = {"method": m.name, "version": m.version, "tier": tier, "dataset": ds_id, "tree": ds.tree,
                 "effect_size": float(ds.pairs.effect_size.iloc[0]), "status": meta["status"],
-                "wall_s": meta["wall_s"], "cpu_s": meta.get("cpu_s"), "max_rss_mb": meta["max_rss_mb"], "threads": meta["threads"],
+                "wall_s": meta["wall_s"], "cpu_s": meta.get("cpu_s"), "n_shards": meta.get("n_shards", 1), "max_rss_mb": meta["max_rss_mb"], "threads": meta["threads"],
                 "platform": meta["platform"], "date": meta["date"]}
         if meta["status"] != "ok":
             rows.append({**base, "variant": m.name, "label": m.label})
