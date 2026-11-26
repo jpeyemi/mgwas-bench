@@ -90,18 +90,18 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 32px; }
 
   <section class="card">
     <h2>Leaderboard</h2>
-    <p class="sub">Recall and ranking metrics average over datasets with a planted effect. FDP is pooled over all
-      datasets, so it includes calls on effect-size-0 datasets, where every call is false. A call counts only if
-      the pair is truly associated <em>and</em> the reported sign is right. Click a column to sort.
+    <p class="sub">Ranked by average precision, the area under the precision-recall curve when pairs are ordered by
+      p-value, averaged over datasets with a planted effect. A pair counts as a hit only if it is truly associated
+      <em>and</em> the reported sign is right. FPR is the share of independent pairs with p &lt; 0.05 (5% when
+      calibrated). Recall is the share of planted pairs called at BH q &lt; 0.05. Click a column to sort.
       Download the data: <a href="data/summary.csv">summary.csv</a> and <a href="data/scores_per_dataset.csv">scores_per_dataset.csv</a>.</p>
     <div class="overflow"><table id="board"></table></div>
   </section>
 
   <section class="card">
-    <h2>Recall as effect size grows</h2>
-    <p class="sub">Recall at BH q &lt; 0.05 for each method (blue), with the other methods in gray for context.
-      Effect size 0 has no planted associations, so recall there is undefined. Its panel point shows the share of
-      null pairs called instead.</p>
+    <h2>Average precision as effect size grows</h2>
+    <p class="sub">Average precision for each method (blue), with the other methods in gray for context. Effect size 0
+      has no planted associations, so each panel's subtitle gives the FPR on those all-null datasets instead.</p>
     <div class="legend"><span><i style="background:var(--series-1)"></i>This method</span><span><i style="background:var(--context)"></i>Other methods</span></div>
     <div class="multiples" id="recallMultiples"></div>
   </section>
@@ -114,16 +114,10 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 32px; }
     <div id="calib"></div>
   </section>
 
-  <section class="card">
-    <h2>Recall by phylogenetic signal</h2>
-    <p class="sub">Recall at BH q &lt; 0.05, split by the D-statistic stratum of the planted pair. Low independence
-      means clade-driven traits, which are the hardest to tell apart from shared ancestry.</p>
-    <div class="overflow"><table id="strata"></table></div>
-  </section>
 
   <section class="card" id="historyCard">
     <h2>History across releases</h2>
-    <p class="sub">Recall at BH q &lt; 0.05 and the null false-positive rate for each benchmarked version, oldest to newest.</p>
+    <p class="sub">Average precision (blue, 0–1) and FPR (gray, as a fraction) for each benchmarked version, oldest to newest.</p>
     <div class="multiples" id="history"></div>
   </section>
 
@@ -142,7 +136,7 @@ const NS = "http://www.w3.org/2000/svg";
 const pct = x => x == null ? "–" : (100 * x).toFixed(1) + "%";
 const num = (x, d = 3) => x == null ? "–" : (+x).toPrecision(d);
 const secs = x => x == null ? "–" : x < 60 ? x.toFixed(1) + " s" : (x / 60).toFixed(1) + " min";
-let state = { tier: DATA.tiers[0], version: "latest", sort: { key: "recall_BH@0.05", dir: -1 } };
+let state = { tier: DATA.tiers[0], version: "latest", sort: { key: "avg_precision", dir: -1 } };
 
 function el(tag, attrs = {}, parent) {
   const e = document.createElementNS(NS, tag);
@@ -195,15 +189,10 @@ function renderFilters() {
 const COLS = [
   { key: "label", name: "Method", fmt: (v, r) => `<b>${v}</b>` },
   { key: "version", name: "Version", fmt: v => `<span class="muted">${v}</span>` },
-  { key: "recall_BH@0.05", name: "Recall<br>BH q<0.05", bar: true },
-  { key: "fdp_BH@0.05", name: "FDP<br>BH", pctOnly: true },
-  { key: "recall_BY@0.01", name: "Recall<br>BY q<0.01", bar: true },
-  { key: "fdp_BY@0.01", name: "FDP<br>BY", pctOnly: true },
-  { key: "null_fpr@0.05", name: "Null FPR<br>at 0.05", pctOnly: true },
-  { key: "calibration_label", name: "Calibration", fmt: (v, r) => `<span class="chip">${statusIcon(r.calibration)}${v}</span>` },
   { key: "avg_precision", name: "Average<br>precision", bar: true, plain: true },
-  { key: "recall@prec0.95", name: "Recall at<br>precision ≥ 0.95", bar: true },
-  { key: "wall_s_median", name: "Median time<br>per dataset", fmt: v => secs(v), num: true },
+  { key: "null_fpr@0.05", name: "FPR<br>null pairs, p&lt;0.05", pctOnly: true },
+  { key: "recall_BH@0.05", name: "Recall<br>BH q&lt;0.05", bar: true },
+  { key: "calibration_label", name: "Calibration", fmt: (v, r) => `<span class="chip">${statusIcon(r.calibration)}${v}</span>` },
 ];
 function renderBoard() {
   const t = $("#board"); t.innerHTML = "";
@@ -254,7 +243,7 @@ function linePanel(parent, title, meta, focus, context, opts) {
   const y = v => m.t + (1 - v) * (H - m.t - m.b);
   for (const g of [0, 0.5, 1]) {
     el("line", { x1: m.l, x2: W - m.r, y1: y(g), y2: y(g), stroke: g === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }, svg);
-    el("text", { x: m.l - 6, y: y(g) + 4, "text-anchor": "end" }, svg).textContent = (g * 100) + "%";
+    el("text", { x: m.l - 6, y: y(g) + 4, "text-anchor": "end" }, svg).textContent = opts.yfmt ? opts.yfmt(g) : (g * 100) + "%";
   }
   xs.forEach(v => { el("text", { x: x(v), y: H - 12, "text-anchor": "middle" }, svg).textContent = opts.xfmt ? opts.xfmt(v) : v; });
   if (opts.xtitle) el("text", { x: (m.l + W - m.r) / 2, y: H - 1, "text-anchor": "middle" }, svg).textContent = opts.xtitle;
@@ -275,18 +264,18 @@ function renderRecall() {
   const host = $("#recallMultiples"); host.innerHTML = "";
   const keys = new Set(rows().map(rowKey));
   const be = DATA.by_effect.filter(r => r.tier === state.tier && keys.has(rowKey(r)));
-  const es = [...new Set(be.map(r => r.effect_size))].sort((a, b) => a - b);
+  const es = [...new Set(be.map(r => r.effect_size))].filter(e => e > 0).sort((a, b) => a - b);
   const series = {};
   for (const r of be) (series[rowKey(r)] ??= { r, pts: [] }).pts.push(r);
-  const val = p => p.effect_size === 0 ? null : p["recall_BH@0.05"];
-  const list = Object.values(series).sort((a, b) => (b.pts.at(-1)["recall_BH@0.05"] ?? 0) - (a.pts.at(-1)["recall_BH@0.05"] ?? 0));
+  const val = p => p.avg_precision;
+  const list = Object.values(series).sort((a, b) => (b.pts.at(-1).avg_precision ?? 0) - (a.pts.at(-1).avg_precision ?? 0));
   for (const s of list) {
     const pts = es.map(e => { const p = s.pts.find(q => q.effect_size === e); return [e, p ? val(p) : null, p]; });
     const ctx = list.filter(o => o !== s).map(o => es.map(e => { const p = o.pts.find(q => q.effect_size === e); return [e, p ? val(p) : null]; }));
     const null0 = s.pts.find(p => p.effect_size === 0);
-    linePanel(host, rowName(s.r), null0 ? `Null pairs called at effect size 0: ${pct(null0["null_fpr@0.05"])} at p&lt;0.05` : "&nbsp;", pts, ctx, {
-      x: es, xfmt: v => v, xtitle: "effect size",
-      tip: p => `<b>${rowName(s.r)}</b><br>Effect size ${p[0]}<br>Recall (BH): ${pct(p[1])}<br>FDP (BH): ${pct(p[2]["fdp_BH@0.05"])}<br>Average precision: ${num(p[2].avg_precision)}`
+    linePanel(host, rowName(s.r), null0 ? `FPR at effect size 0: ${pct(null0["null_fpr@0.05"])}` : "&nbsp;", pts, ctx, {
+      x: es, xfmt: v => v, xtitle: "effect size", yfmt: g => g.toFixed(1),
+      tip: p => `<b>${rowName(s.r)}</b><br>Effect size ${p[0]}<br>Average precision: ${num(p[1])}<br>FPR: ${pct(p[2]["null_fpr@0.05"])}<br>Recall (BH): ${pct(p[2]["recall_BH@0.05"])}`
     });
   }
 }
@@ -315,20 +304,6 @@ function renderCalib() {
   host.appendChild(svg);
 }
 
-// ------------------------------------------------------------------ strata table
-function renderStrata() {
-  const t = $("#strata"); t.innerHTML = "";
-  const keys = new Set(rows().map(rowKey));
-  const d = DATA.by_stratum.filter(r => r.tier === state.tier && keys.has(rowKey(r)));
-  const cols = ["low_independence", "mid_independence", "high_independence"].filter(c => d.some(r => r[c] != null));
-  t.innerHTML = `<thead><tr><th>Method</th>${cols.map(c => `<th style="text-align:right">${c.replace("_", " ")}</th>`).join("")}</tr></thead>`;
-  const tb = document.createElement("tbody");
-  for (const r of d.sort((a, b) => (b[cols[0]] ?? 0) - (a[cols[0]] ?? 0))) {
-    tb.innerHTML += `<tr><td><b>${rowName(r)}</b></td>${cols.map(c => `<td class="num"><span class="cellbar"><span>${pct(r[c])}</span><span class="track"><span class="fill" style="display:block;width:${(r[c] ?? 0) * 100}%"></span></span></span></td>`).join("")}</tr>`;
-  }
-  t.appendChild(tb);
-}
-
 // ------------------------------------------------------------------ history
 function renderHistory() {
   const host = $("#history"); host.innerHTML = "";
@@ -340,16 +315,16 @@ function renderHistory() {
   for (const g of multi) {
     g.sort((a, b) => a.date.localeCompare(b.date));
     const vs = g.map(r => r.version);
-    linePanel(host, g[0].label, "Recall at BH (blue) and null FPR at 0.05 (gray)", g.map(r => [r.version, r["recall_BH@0.05"], r]),
+    linePanel(host, g[0].label, "Average precision (blue) and FPR (gray)", g.map(r => [r.version, r.avg_precision, r]),
       [g.map(r => [r.version, r["null_fpr@0.05"]])], {
-        x: vs, tip: p => `<b>${g[0].label} ${p[0]}</b><br>Recall (BH): ${pct(p[1])}<br>Null FPR at 0.05: ${pct(p[2]["null_fpr@0.05"])}<br>Benchmarked ${p[2].date.slice(0, 10)}`
+        x: vs, yfmt: g => g.toFixed(1), tip: p => `<b>${g[0].label} ${p[0]}</b><br>Average precision: ${num(p[1])}<br>FPR: ${pct(p[2]["null_fpr@0.05"])}<br>Recall (BH): ${pct(p[2]["recall_BH@0.05"])}<br>Benchmarked ${p[2].date.slice(0, 10)}`
       });
   }
 }
 
 function renderAll() {
   $("#generated").textContent = `Last updated ${DATA.generated.replace("T", " ").replace("+00:00", "")} UTC.`;
-  renderFilters(); renderBoard(); renderRecall(); renderCalib(); renderStrata(); renderHistory();
+  renderFilters(); renderBoard(); renderRecall(); renderCalib(); renderHistory();
 }
 $("#versionSel").onchange = e => { state.version = e.target.value; renderAll(); };
 renderAll();

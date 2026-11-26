@@ -110,23 +110,22 @@ def results_md(summary: pd.DataFrame) -> str:
              "Interactive version: the GitHub Pages site built from this repo._", ""]
     lead = latest(summary)
     for tier in [t for t in TIER_ORDER if t in set(lead.tier)]:
-        t = lead[lead.tier == tier].sort_values("recall_BH@0.05", ascending=False)
+        t = lead[lead.tier == tier].sort_values("avg_precision", ascending=False, na_position="last")
         lines += [f"## Tier `{tier}`", "",
-                  "| Method | Version | Recall (BH q<0.05) | FDP (BH) | Recall (BY q<0.01) | FDP (BY) | "
-                  "Null FPR @ 0.05 | Calibration | Avg. precision | Recall @ precision 0.95 | Median time / dataset |",
-                  "|---|---|---|---|---|---|---|---|---|---|---|"]
-        for _, r in t.iterrows():
+                  "| Rank | Method | Version | Average precision | FPR (null pairs, p < 0.05) | Recall (BH q < 0.05) | Calibration |",
+                  "|---|---|---|---|---|---|---|"]
+        for k, (_, r) in enumerate(t.iterrows(), 1):
             lines.append(
-                f"| {r.label} | {r.version} | {_fmt(r['recall_BH@0.05'], True)} | {_fmt(r['fdp_BH@0.05'], True)} | "
-                f"{_fmt(r['recall_BY@0.01'], True)} | {_fmt(r['fdp_BY@0.01'], True)} | "
-                f"{_fmt(r.get('null_fpr@0.05'), True)} | {r.calibration_label} | {_fmt(r.avg_precision)} | "
-                f"{_fmt(r['recall@prec0.95'], True)} | {_fmt(r.wall_s_median)} s |")
+                f"| {k} | {r.label} | {r.version} | {_fmt(r.avg_precision)} | {_fmt(r.get('null_fpr@0.05'), True)} | "
+                f"{_fmt(r['recall_BH@0.05'], True)} | {r.calibration_label} |")
         lines.append("")
-    lines += ["Recall and ranking metrics average over datasets with a planted effect (effect size > 0). "
-              "FDP is pooled over all datasets, so it includes calls on effect-size-0 datasets, where every "
-              "call is false. A call counts as true only if the pair is associated and the sign is right. "
-              "Calibration compares the null FPR at α = 0.05 with α: up to 1.5× is Calibrated, up to 3× is Inflated, "
-              "and anything above that is Miscalibrated. See [METRICS.md](METRICS.md).", ""]
+    lines += ["Methods are ranked by **average precision**: the area under the precision-recall curve "
+              "when pairs are ordered by p-value, averaged over datasets with a planted effect. A pair counts as a "
+              "hit only if it is truly associated and the sign is right. **FPR** is the share of independent pairs "
+              "with p < 0.05, pooled over all datasets (a calibrated test gives 5%). **Recall** is the share of "
+              "planted pairs called at Benjamini-Hochberg q < 0.05. **Calibration** compares the FPR with "
+              "α = 0.05: up to 1.5× α is Calibrated, up to 3× is Inflated, and anything above that is Miscalibrated. "
+              "All other metrics are in the per-dataset score files; see [METRICS.md](METRICS.md).", ""]
     return "\n".join(lines)
 
 

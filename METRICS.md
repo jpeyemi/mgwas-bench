@@ -35,6 +35,15 @@ same rule. Code: [`bench/metrics.py`](bench/metrics.py).
 
 ## Aggregation (leaderboard)
 
+The leaderboard shows four metrics, in this order, and ranks methods by the first:
+
+1. **Average precision** (`avg_precision`): ranking quality, independent of any threshold.
+2. **FPR** (`null_fpr@0.05`): share of independent pairs with p < 0.05.
+3. **Recall** (`recall_BH@0.05`): share of planted pairs called at BH q < 0.05.
+4. **Calibration**: FPR relative to α (labels below).
+
+Every other metric in the table above is still computed and published in the per-dataset score files.
+
 - Recall and ranking metrics are averaged over datasets with effect size > 0.
 - FDP is **pooled** across all datasets: Σ false calls / Σ calls. This includes effect-size-0 datasets,
   where every call is false.

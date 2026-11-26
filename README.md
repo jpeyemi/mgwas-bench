@@ -20,7 +20,6 @@ automatically when it publishes a new release.
 | Fisher's exact (phylogeny-unaware reference) | PyPI `scipy` | smoke, quick, full |
 | Pagel's test (phytools `fitPagel`) | CRAN `phytools` | smoke, full (on Sherlock; ≈13 CPU-h per quick dataset) |
 | treeWAS (terminal / simultaneous / subsequent) | GitHub `caitiecollins/treeWAS` commits | smoke, full (on Sherlock) |
-| SpydrPick | bioconda `spydrpick` (Linux / osx-64 only) | smoke, full (first run on Linux CI / Sherlock) |
 
 ## How it stays current
 
