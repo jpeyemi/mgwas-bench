@@ -6,7 +6,7 @@ of *High Precision Binary Trait Association on Phylogenetic Trees* (SimPhyNI; da
 [Zenodo 10.5281/zenodo.20345400](https://doi.org/10.5281/zenodo.20345400)). Each method is re-run
 automatically when it publishes a new release.
 
-- **Results:** [RESULTS.md](RESULTS.md), plus the interactive site on GitHub Pages (built from `site/`).
+- **Results:** [RESULTS.md](RESULTS.md) and the interactive site at <https://jpeyemi.github.io/mgwas-bench/> (built from `site/`).
 - **Metrics:** [METRICS.md](METRICS.md).
 - **Methods and pinned versions:** [`methods/`](methods/).
 
