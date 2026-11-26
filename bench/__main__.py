@@ -64,7 +64,7 @@ def main(argv=None):
             m = MM.Method.load(n)
             print(f"{n:14s} {m.version:12s} {m.upstream.get('source')}:{m.upstream.get('package', m.upstream.get('repo'))}")
     elif a.cmd == "env":
-        for n in a.methods:
+        for n in (MM.all_methods() if a.methods == ["all"] else a.methods):
             print(MM.ensure_env(MM.Method.load(n), a.force))
     elif a.cmd in ("run", "score"):
         names = MM.all_methods() if a.methods == ["all"] else a.methods
