@@ -9,4 +9,4 @@ threads: 4
 timeout_min: 60
 variants: {pyseer: FaST-LMM (pyseer)}
 # cluster resources per task for the full tier (see hpc/sherlock/)
-hpc: {cpus: 8, mem_gb: 8, hours: 3}
+hpc: {cpus: 8, mem_gb: 8, hours: 4, batch: 8}

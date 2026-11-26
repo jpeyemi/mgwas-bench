@@ -104,14 +104,20 @@ def main(argv=None):
                 continue
             k = m.shards(a.tier)
             h = m.hpc
+            todo = []   # (dataset, shard)
             for ds in D.tier_datasets(a.tier):
                 for i in range(k):
                     sh = (i, k) if k > 1 else None
                     if a.todo and (MM.raw_path(a.tier, m, ds, sh).with_suffix(".json").exists()
                                    or MM.raw_path(a.tier, m, ds).with_suffix(".json").exists()):
                         continue
-                    print(f"{n}\t{ds}\t{f'{i}/{k}' if sh else '-'}\t{h.get('cpus', m.threads)}\t"
-                          f"{h.get('mem_gb', 8)}\t{h.get('hours', 2)}")
+                    todo.append((ds, f"{i}/{k}" if sh else "-"))
+            # short tasks are grouped so each cluster job runs long enough (hpc.batch per task)
+            b = int(h.get("batch", 1)) if k == 1 else 1
+            for j in range(0, len(todo), b):
+                grp = todo[j:j + b]
+                print(f"{n}\t{','.join(d for d, _ in grp)}\t{grp[0][1]}\t{h.get('cpus', m.threads)}\t"
+                      f"{h.get('mem_gb', 8)}\t{h.get('hours', 2)}")
     elif a.cmd == "report":
         from . import report
         report.build(a.tiers)

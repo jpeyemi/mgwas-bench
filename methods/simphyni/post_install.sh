@@ -9,6 +9,8 @@ src=${SIMPHYNI_SRC:-git+https://github.com/jpeyemi/SimPhyNI@v${version}}
 desc=$src
 if git -C "$src" rev-parse --git-dir >/dev/null 2>&1; then
   desc="$src @ $(git -C "$src" rev-parse --short HEAD)$(git -C "$src" diff --quiet HEAD -- simphyni || echo '+dirty')"
+elif [ -f "$src/.source" ]; then   # copied checkout: provenance recorded at copy time
+  desc="$src ($(cat "$src/.source"))"
 fi
 echo "$desc" > "$prefix/.simphyni_source"
 "$prefix/bin/python" -c "import simphyni, sys; v = getattr(simphyni, '__version__', '?'); print('installed simphyni', v); sys.exit(v not in ('?', '$version'))"

@@ -9,4 +9,4 @@ threads: 1
 timeout_min: 10
 variants: {fisher: "Fisher's exact"}
 # cluster resources per task for the full tier (see hpc/sherlock/)
-hpc: {cpus: 1, mem_gb: 4, hours: 1}
+hpc: {cpus: 1, mem_gb: 4, hours: 2, batch: 66}

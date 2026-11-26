@@ -44,6 +44,8 @@ REPO = D.REPO
 METHODS = REPO / "methods"
 ENVS = Path(os.environ.get("BENCH_ENVS", REPO / ".envs"))
 RESULTS = REPO / "results"
+# raw per-pair outputs can live elsewhere (e.g. cluster scratch); scores stay in the repo
+RAW = Path(os.environ.get("BENCH_RAW", RESULTS / "raw"))
 
 
 @dataclass
@@ -138,7 +140,7 @@ def _resolve_entry(m: Method, prefix: Path) -> list[str]:
 # --------------------------------------------------------------------------
 def raw_path(tier: str, m: Method, ds_id: str, shard: tuple[int, int] | None = None) -> Path:
     stem = ds_id.replace("/", "__") + (f".s{shard[0]}of{shard[1]}" if shard else "")
-    return RESULTS / "raw" / tier / m.name / m.version / (stem + ".parquet")
+    return RAW / tier / m.name / m.version / (stem + ".parquet")
 
 
 def score_path(tier: str, m: Method) -> Path:
