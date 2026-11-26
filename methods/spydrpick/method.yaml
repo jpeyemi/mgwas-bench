@@ -21,4 +21,5 @@ notes: >-
   arm64 without Rosetta. Wrapper ports the paper's runSpydrPick.py (raw MI for all
   pairs, empirical p from the MI distribution, sign from the tip 2x2 log odds ratio).
 # cluster resources per task for the full tier (see hpc/sherlock/)
-hpc: {cpus: 4, mem_gb: 8, hours: 4, batch: 11}
+# measured on Sherlock (pilot): ~65 s per full dataset at 4 CPUs
+hpc: {cpus: 4, mem_gb: 8, hours: 2, batch: 22}
