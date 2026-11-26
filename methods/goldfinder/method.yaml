@@ -1,0 +1,28 @@
+name: goldfinder
+label: Goldfinder
+# Goldfinder has no conda/PyPI package and no GitHub releases or tags; the official install is
+# a git clone of the default branch. So the version is a commit SHA on main, and new commits
+# are the release feed.
+upstream: {source: github, repo: fbaumdicker/goldfinder, commits: true}
+version: b24da4208c9d1139c00ab517f446a03f48889728
+env: env.yaml
+entry: [python, run.py]
+threads: 3
+timeout_min: 120
+variants:
+  simultaneous: Goldfinder
+  terminal: Goldfinder (terminal)
+  subsequent: Goldfinder (subsequent)
+  coinfinder: Goldfinder (Coinfinder score)
+notes: >
+  Follows the SimPhyNI paper (scripts/runGOLDfinder.py): goldfinder.py is run once per score
+  (terminal, simultaneous, subsequent, coinfinder) with -c both, -a 1.0, -pcor none, -n
+  (no clustering), seed 42, other options at their defaults. It tests all pairs of the given
+  traits; the requested pairs are kept. Each pair takes the smaller of its association /
+  dissociation p-values and that test's sign (+1 / -1); pairs with neither get p = 1,
+  direction 0. Deviation, for run time: 5,000 simulated genes (-g) instead of the default
+  50,000. The null distribution scores all pairs of simulated genes, so cost is quadratic in
+  -g and independent of the number of traits; on a 500-tip tree the subsequent score takes
+  ~3.5 CPU-min at 4,000, ~22 at 10,000 and an extrapolated ~9 CPU-h at 50,000. Null-pair
+  p-value calibration was the same at 2,000, 5,000 and 10,000. For the same reason the
+  paper's 500-trait batches are not used (batches only above 4,000 traits).

@@ -1,0 +1,17 @@
+name: coinfinder
+label: Coinfinder
+upstream: {source: conda, channel: bioconda, package: coinfinder}
+version: 1.2.1
+env: env.yaml
+entry: [python, run.py]
+threads: 3
+timeout_min: 60
+# bioconda builds coinfinder for linux-64 and osx-64 only
+macos_subdir: osx-64
+variants: {coinfinder: Coinfinder}
+notes: >
+  Follows the SimPhyNI paper (scripts/runCoinfinder.py): coinfinder is run all-vs-all on the
+  traits twice, once with -a (association) and once with -d (dissociation), with -n (no
+  multiple-testing correction) and otherwise default settings. Each pair takes the smaller of
+  the two p-values and its sign (+1 from -a, -1 from -d); pairs reported by neither run get
+  p = 1, direction 0. Zero-length branches are set to 1e-6, which coinfinder requires.

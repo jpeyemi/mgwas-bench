@@ -211,7 +211,7 @@ def run_one(m: Method, ds: D.Dataset, prefix: Path, tier: str, threads: int | No
 def run_method(name: str, tier: str, datasets: list[str] | None = None, threads: int | None = None,
                prefix: Path | None = None, keep: bool = False) -> pd.DataFrame:
     m = Method.load(name)
-    prefix = Path(prefix) if prefix else ensure_env(m)
+    prefix = Path(prefix).resolve() if prefix else ensure_env(m)
     rows = []
     for ds_id in datasets or D.tier_datasets(tier):
         ds = D.load_dataset(ds_id, tier)
