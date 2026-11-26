@@ -101,6 +101,13 @@ def _conda() -> str:
     raise RuntimeError("no conda/mamba/micromamba found (set BENCH_CONDA)")
 
 
+def env_fingerprint(m: Method) -> str:
+    post = m.dir / "post_install.sh"
+    src_var = f"{m.name.upper()}_SRC"
+    return (m.env_spec() + (post.read_text() if post.exists() else "")
+            + f"\n# {src_var}={os.environ.get(src_var, '')}\n")
+
+
 def ensure_env(m: Method, force: bool = False) -> Path:
     if m.env is None:
         return Path(sys.prefix)
@@ -108,16 +115,17 @@ def ensure_env(m: Method, force: bool = False) -> Path:
     # fingerprint: env spec + install script + source override (e.g. SIMPHYNI_SRC), so a
     # change to any of them rebuilds the env
     post = m.dir / "post_install.sh"
-    src_var = f"{m.name.upper()}_SRC"
-    spec = (m.env_spec() + (post.read_text() if post.exists() else "")
-            + f"\n# {src_var}={os.environ.get(src_var, '')}\n")
+    spec = env_fingerprint(m)
     if not force and stamp.exists() and stamp.read_text() == spec:
         return m.prefix
+    if os.environ.get("BENCH_NO_BUILD"):   # cluster array tasks: never build concurrently
+        raise RuntimeError(f"env {m.prefix} is missing or out of date; build it first "
+                           f"(python -m bench env {m.name})")
     if m.prefix.exists():
         shutil.rmtree(m.prefix)
     ENVS.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as f:
-        f.write(spec)
+        f.write(m.env_spec())          # the conda spec only; `spec` is the fingerprint
     exe = _conda()
     cmd = [exe, "env", "create", "-y" if "micromamba" in exe else "--quiet", "-p", str(m.prefix), "-f", f.name]
     cmd = [c for c in cmd if c]

@@ -42,3 +42,26 @@ def test_tier_datasets_nested():
 def test_data_verify_passes(capsys):
     assert main(["data", "verify"]) == 0
     assert "all files match manifest" in capsys.readouterr().out
+
+
+def test_env_build_writes_plain_conda_spec(tmp_path, monkeypatch):
+    """ensure_env hands conda the env.yaml spec, not the stamp fingerprint."""
+    import subprocess
+    import yaml
+    from bench import methods as MM
+    monkeypatch.setattr(MM, "ENVS", tmp_path)
+    monkeypatch.setattr(MM, "_conda", lambda: "conda")
+    seen = {}
+
+    def fake_run(cmd, check=True, env=None):
+        if cmd[0] == "conda":
+            seen["spec"] = open(cmd[cmd.index("-f") + 1]).read()
+            (tmp_path / f"simphyni-{m.version}").mkdir(parents=True, exist_ok=True)
+        return subprocess.CompletedProcess(cmd, 0)
+
+    m = MM.Method.load("simphyni")
+    monkeypatch.setattr(MM.subprocess, "run", fake_run)
+    MM.ensure_env(m)
+    assert yaml.safe_load(seen["spec"])["dependencies"]
+    assert seen["spec"] == m.env_spec()
+    assert (tmp_path / f"simphyni-{m.version}" / ".bench_env_spec").read_text() == MM.env_fingerprint(m)
