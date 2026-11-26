@@ -33,6 +33,12 @@ import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+# Parallelism is across worker processes, so BLAS must be single-threaded. Set before numpy is
+# imported: on Linux the workers are forked and inherit an already-initialised BLAS thread pool
+# (with $OMP_NUM_THREADS threads each), which oversubscribed the CPUs ~200x on Sherlock.
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+    os.environ[_v] = "1"
+
 import dendropy
 import numpy as np
 import pandas as pd
