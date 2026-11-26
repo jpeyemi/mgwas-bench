@@ -1,13 +1,13 @@
 # Results
 
-_Generated 2026-11-26 07:33 UTC by `python -m bench report`. Interactive version: the GitHub Pages site built from this repo._
+_Generated 2026-11-26 14:56 UTC by `python -m bench report`. Interactive version: the GitHub Pages site built from this repo._
 
 ## Tier `quick`
 
 | Method | Version | Recall (BH q<0.05) | FDP (BH) | Recall (BY q<0.01) | FDP (BY) | Null FPR @ 0.05 | Calibration | Avg. precision | Recall @ precision 0.95 | Median time / dataset |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Fisher's exact | 1.16.3 | 89.0% | 61.6% | 77.0% | 46.2% | 39.8% | Miscalibrated | 0.821 | 43.8% | 1.45 s |
-| SimPhyNI | 3.0.0 | 57.6% | 0.5% | 34.4% | 0.0% | 3.3% | Calibrated | 0.937 | 75.6% | 133 s |
+| SimPhyNI | 3.0.0rc1 | 57.6% | 0.5% | 34.4% | 0.0% | 3.3% | Calibrated | 0.937 | 75.6% | 133 s |
 | Scoary2 | 0.0.16 | 43.3% | 33.6% | 0.0% | 0.0% | 12.4% | Inflated | 0.61 | 0.0% | 104 s |
 | FaST-LMM (pyseer) | 1.4.2 | 24.2% | 29.9% | 16.8% | 17.1% | 7.8% | Inflated | 0.528 | 13.9% | 23.8 s |
 
@@ -16,7 +16,7 @@ _Generated 2026-11-26 07:33 UTC by `python -m bench report`. Interactive version
 | Method | Version | Recall (BH q<0.05) | FDP (BH) | Recall (BY q<0.01) | FDP (BY) | Null FPR @ 0.05 | Calibration | Avg. precision | Recall @ precision 0.95 | Median time / dataset |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Fisher's exact | 1.16.3 | 92.0% | 65.4% | 86.0% | 53.8% | 42.4% | Miscalibrated | 0.896 | 68.0% | 7 s |
-| SimPhyNI | 3.0.0 | 76.0% | 5.0% | 46.0% | 0.0% | 6.8% | Calibrated | 0.966 | 82.0% | 38.8 s |
+| SimPhyNI | 3.0.0rc1 | 76.0% | 5.0% | 46.0% | 0.0% | 6.8% | Calibrated | 0.966 | 82.0% | 38.8 s |
 | Coinfinder | 1.2.1 | 74.0% | 53.2% | 60.0% | 30.2% | 28.0% | Miscalibrated | 0.907 | 68.4% | 285 s |
 | Scoary2 | 0.0.16 | 66.0% | 36.5% | 0.0% | 0.0% | 13.2% | Inflated | 0.827 | 0.0% | 27.1 s |
 | Goldfinder (Coinfinder score) | b24da4208c9d | 48.0% | 86.3% | 0.0% | 0.0% | 76.8% | Miscalibrated | 0.81 | 0.0% | 562 s |

@@ -1,7 +1,7 @@
 name: simphyni
 label: SimPhyNI
 upstream: {source: conda, channel: bioconda, package: simphyni}
-version: 3.0.0
+version: 3.0.0rc1
 env: env.yaml
 entry: [python, run.py]
 threads: 4
