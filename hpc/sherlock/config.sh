@@ -14,7 +14,7 @@
 : "${MAX_ARRAY:=1000}"                                # SLURM MaxArraySize
 : "${LOGS:=$SCRATCH/mgwas-bench/logs}"
 # Unreleased SimPhyNI: a checkout on Sherlock or a pip spec; empty = the v<version> tag
-: "${SIMPHYNI_SRC:=$HOME/src/SimPhyNI-3.0.0}"
+: "${SIMPHYNI_SRC:=}"
 
 export BENCH_ROOT REPO_URL MAMBA_ROOT_PREFIX BENCH_ENVS BENCH_RAW PARTITION MAX_PARALLEL MAX_ARRAY LOGS SIMPHYNI_SRC
 export CONDA_PKGS_DIRS="$SCRATCH/mgwas-bench/cache/pkgs"

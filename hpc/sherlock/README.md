@@ -20,13 +20,13 @@ trait matrix, so treeWAS's null (simulated from all loci) is the same as in an u
 
 ```bash
 ssh sherlock
-git clone https://github.com/jpeyemi/mgwas-bench.git $GROUP_HOME/mgwas-bench
-cd $GROUP_HOME/mgwas-bench/hpc/sherlock
+git clone https://github.com/jpeyemi/mgwas-bench.git $HOME/mgwas-bench
+cd $HOME/mgwas-bench/hpc/sherlock
 
 # Optional: an unreleased SimPhyNI, as a checkout or a pip spec (default: the v<version> tag)
-export SIMPHYNI_SRC=$GROUP_HOME/SimPhyNI-uncertainty
+# export SIMPHYNI_SRC=$HOME/src/SimPhyNI
 
-./setup.sh                    # micromamba + small core env; verifies data checksums
+srun -p dev -c 4 --mem=16G -t 1:00:00 bash setup.sh   # micromamba + core env, inside a job
 sbatch build_envs.sbatch      # builds every method env, then runs the smoke tier as a Linux check
 ./submit.sh                   # full tier: one array per method + a collect job
 ./status.sh                   # progress
@@ -41,5 +41,5 @@ sbatch build_envs.sbatch      # builds every method env, then runs the smoke tie
 
 Settings are in `config.sh`: partition, concurrency, paths. Override any of them through the
 environment, e.g. `PARTITION=normal,owners ./submit.sh`. Method envs live in
-`$GROUP_HOME/mgwas-bench-envs` (~7 GB); raw per-pair results stay in the checkout under
-`results/raw/` and are not committed.
+`$HOME/mgwas-bench-envs` (~8 GB); raw per-pair results go to `$SCRATCH/mgwas-bench/raw` and are
+not committed.

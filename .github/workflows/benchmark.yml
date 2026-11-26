@@ -49,6 +49,8 @@ env:
   # optional repository variable: install an unreleased SimPhyNI (pip spec, e.g.
   # git+https://github.com/<owner>/SimPhyNI@<branch>) instead of the v<version> tag
   SIMPHYNI_SRC: ${{ vars.SIMPHYNI_SRC }}
+  # authenticated GitHub API for R remotes::install_github (anonymous calls are rate-limited)
+  GITHUB_PAT: ${{ github.token }}
   TIER: ${{ inputs.tier || 'quick' }}
   PYTHONUNBUFFERED: "1"
 
@@ -175,7 +177,8 @@ jobs:
             fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          exit 0
+          # no explicit `exit 0`: in a login shell (bash -el) it runs ~/.bash_logout, which fails
+          true
       - name: Upload raw results
         if: always()
         uses: actions/upload-artifact@v4
@@ -224,6 +227,9 @@ jobs:
           path: results/scores/${{ env.TIER }}
           merge-multiple: true
       - name: Commit and push
+        # plain (non-login) shell: no conda needed, and `exit` in a login shell runs
+        # ~/.bash_logout on the runner, which returns 1
+        shell: bash
         env:
           METHODS: ${{ join(fromJSON(needs.select.outputs.methods), ', ') }}
         run: |

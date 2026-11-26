@@ -105,7 +105,12 @@ def ensure_env(m: Method, force: bool = False) -> Path:
     if m.env is None:
         return Path(sys.prefix)
     stamp = m.prefix / ".bench_env_spec"
-    spec = m.env_spec()
+    # fingerprint: env spec + install script + source override (e.g. SIMPHYNI_SRC), so a
+    # change to any of them rebuilds the env
+    post = m.dir / "post_install.sh"
+    src_var = f"{m.name.upper()}_SRC"
+    spec = (m.env_spec() + (post.read_text() if post.exists() else "")
+            + f"\n# {src_var}={os.environ.get(src_var, '')}\n")
     if not force and stamp.exists() and stamp.read_text() == spec:
         return m.prefix
     if m.prefix.exists():
@@ -121,7 +126,6 @@ def ensure_env(m: Method, force: bool = False) -> Path:
         env["CONDA_SUBDIR"] = m.macos_subdir
     print("+", " ".join(cmd), flush=True)
     subprocess.run(cmd, check=True, env=env)
-    post = m.dir / "post_install.sh"
     if post.exists():
         subprocess.run(["bash", str(post), str(m.prefix), m.version], check=True)
     stamp.write_text(spec)

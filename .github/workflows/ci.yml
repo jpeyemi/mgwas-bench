@@ -23,6 +23,8 @@ env:
   # optional repository variable: install an unreleased SimPhyNI (pip spec, e.g.
   # git+https://github.com/<owner>/SimPhyNI@<branch>) instead of the v<version> tag
   SIMPHYNI_SRC: ${{ vars.SIMPHYNI_SRC }}
+  # authenticated GitHub API for R remotes::install_github (anonymous calls are rate-limited)
+  GITHUB_PAT: ${{ github.token }}
   PYTHONUNBUFFERED: "1"
 
 defaults:
@@ -99,7 +101,8 @@ jobs:
     needs: select
     if: needs.select.outputs.methods != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # Pagel's smoke tier takes ~1.5 h on a 4-vCPU runner
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:

@@ -12,7 +12,7 @@ notes: >
   tail, refinement), all-vs-all over the traits in the pair list, then keeps the requested pairs
   and their raw p-values (pval_naive from simphyni_results_long). Trait prevalence filters are
   opened to [0, 1] so no requested pair is dropped; a fixed --seed makes runs reproducible.
-  Installed by post_install.sh from $SIMPHYNI_SRC (a local checkout or pip spec), defaulting to
-  the GitHub tag v<version>.
+  Installed by post_install.sh from the GitHub tag v<version> (jpeyemi/SimPhyNI), or from
+  $SIMPHYNI_SRC (a local checkout or pip spec) when set.
 # cluster resources per task for the full tier (see hpc/sherlock/)
 hpc: {cpus: 8, mem_gb: 16, hours: 3, batch: 8}
