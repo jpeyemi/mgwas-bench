@@ -28,3 +28,7 @@ notes: >
   paper's 500-trait batches are not used (batches only above 4,000 traits).
 # cluster resources per task for the full tier (see hpc/sherlock/)
 hpc: {cpus: 4, mem_gb: 32, hours: 16}
+# Quick and full tiers skipped by decision (2026-11-26): GOLDfinder is the most expensive method
+# here (~15 CPU-min per smoke dataset, -g reduced 10x) and its terminal / subsequent /
+# coinfinder scores are miscalibrated on the smoke data. The wrapper stays, checked by CI.
+tiers: [smoke]

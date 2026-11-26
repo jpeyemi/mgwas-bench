@@ -16,7 +16,7 @@ automatically when it publishes a new release.
 | Scoary2 | PyPI `scoary-2` | smoke, quick, full |
 | FaST-LMM via pyseer | GitHub `mgalardini/pyseer` tags | smoke, quick, full |
 | Coinfinder | bioconda `coinfinder` (Linux / osx-64 only) | smoke, full (on Sherlock; ~30 min per smoke dataset) |
-| GOLDfinder (4 scores) | GitHub `fbaumdicker/goldfinder` commits | smoke, quick, full |
+| GOLDfinder (4 scores) | GitHub `fbaumdicker/goldfinder` commits | smoke only (quick/full skipped: cost) |
 | Fisher's exact (phylogeny-unaware reference) | PyPI `scipy` | smoke, quick, full |
 | Pagel's test (phytools `fitPagel`) | CRAN `phytools` | smoke, full (on Sherlock; ≈13 CPU-h per quick dataset) |
 | treeWAS (terminal / simultaneous / subsequent) | GitHub `caitiecollins/treeWAS` commits | smoke, full (on Sherlock) |

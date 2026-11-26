@@ -8,7 +8,7 @@ of independent tasks, sized from the `hpc:` block in its `method.yaml`.
 |---|---|---|---|
 | Pagel | 66 datasets × 15 shards = 990 | 4 CPUs, 8 GB, ≤ 12 h | ~4,000 CPU-h (≈ 60 CPU-s per pair) |
 | treeWAS | 66 × 6 shards = 396 | 8 CPUs, 32 GB, ≤ 16 h | ~1,000–2,000 CPU-h |
-| GOLDfinder, Coinfinder | 66 each | 4–8 CPUs, 16–32 GB | tens to a few hundred CPU-h |
+| Coinfinder | 66 | 8 CPUs, 16 GB, ≤ 24 h | a few hundred CPU-h |
 | SimPhyNI, Scoary2, pyseer, SpydrPick, Fisher | 66 each | 1–8 CPUs | < 100 CPU-h each |
 
 **Sharding.** Shards split a dataset's pairs, grouped by `trait1`. Every shard still sees the whole
