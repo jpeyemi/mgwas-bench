@@ -1,0 +1,22 @@
+# Benchmark tiers. Pair subsets are nested (smoke ⊂ quick ⊂ full) because pairs
+# are taken in a fixed hash order within each class.
+#
+# smoke : CI check that every wrapper runs and parses (minutes)
+# quick : refreshed automatically on every new release (fits a GitHub runner)
+# full  : the paper's design, 11 trees x 6 effect sizes x 3,600 pairs
+
+smoke:
+  trees: [msprime_0]
+  es: [0, 5]
+  pairs: {pos: 25, neg: 25, indep: 100}
+
+quick:
+  trees: [msprime_0, msprime_1, msprime_2, msprime_3]
+  es: [0, 2, 4, 5]
+  pairs: {pos: 100, neg: 100, indep: 600}
+
+full:
+  trees: [msprime_0, msprime_1, msprime_2, msprime_3, msprime_4, msprime_5,
+          msprime_6, msprime_7, msprime_8, msprime_9, msprime_10]
+  es: [0, 1, 2, 3, 4, 5]
+  pairs: null

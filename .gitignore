@@ -1,0 +1,6 @@
+.envs/
+results/raw/
+__pycache__/
+*.pyc
+site/_build/
+.DS_Store
