@@ -16,8 +16,9 @@ notes: >
   the two p-values and its sign (+1 from -a, -1 from -d); pairs reported by neither run get
   p = 1, direction 0. Zero-length branches are set to 1e-6, which coinfinder requires.
 # cluster resources per task for the full tier (see hpc/sherlock/)
-# measured on Sherlock (pilot): 2.4 h and 4.5 GB peak per full dataset (~18.5 CPU-h) at 8 CPUs
-hpc: {cpus: 8, mem_gb: 8, hours: 5}
+# measured on Sherlock (pilot): 2.4 h and 4.5 GB peak per full dataset (~18.5 CPU-h) at 8 CPUs;
+# 10 h allows for slower nodes (a single pilot underestimated Pagel's runtime by 2x)
+hpc: {cpus: 8, mem_gb: 8, hours: 10}
 # Not in the quick tier: on Linux the bioconda build takes ~30 min per 267-trait smoke dataset
 # (Sherlock, 8 CPUs), i.e. hours per quick dataset. The full tier runs on Sherlock.
 tiers: [smoke, full]

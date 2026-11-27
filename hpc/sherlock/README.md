@@ -1,14 +1,13 @@
 # Full tier on Sherlock
 
-The full tier is the paper's design: 66 datasets × 3,600 pairs. Pagel and treeWAS are far
+The full tier is the paper's design: 66 datasets × 3,600 pairs. treeWAS and Coinfinder are far
 too slow for GitHub runners, so the full tier runs on Sherlock. Each method becomes a SLURM array
 of independent tasks, sized from the `hpc:` block in its `method.yaml`.
 
 | Method | Tasks | Per task | Expected cost |
 |---|---|---|---|
-| Pagel | 66 datasets × 15 shards = 990 | 4 CPUs, 8 GB, ≤ 12 h | ~4,000 CPU-h (≈ 60 CPU-s per pair) |
-| treeWAS | 66 × 6 shards = 396 | 8 CPUs, 32 GB, ≤ 16 h | ~1,000–2,000 CPU-h |
-| Coinfinder | 66 | 8 CPUs, 16 GB, ≤ 24 h | a few hundred CPU-h |
+| treeWAS | 66 × 6 shards = 396 | 8 CPUs, 16 GB, ≤ 3 h | ~400 CPU-h (measured) |
+| Coinfinder | 66 | 8 CPUs, 8 GB, ≤ 5 h | ~1,200 CPU-h (≈ 18.5 CPU-h per dataset, measured) |
 | SimPhyNI, Scoary2, pyseer, Fisher | 66 datasets each, batched | 1–8 CPUs | < 100 CPU-h each |
 
 **Sharding.** Shards split a dataset's pairs, grouped by `trait1`. Every shard still sees the whole
@@ -35,7 +34,7 @@ sbatch build_envs.sbatch      # builds every method env, then runs the smoke tie
 - `submit.sh` only submits unfinished tasks, so re-running it after failures or timeouts resubmits
   just those.
 - Arrays larger than `MAX_ARRAY` (default 1,000) are split into several arrays.
-- To run a subset: `./submit.sh pagel treewas`.
+- To run a subset: `./submit.sh coinfinder treewas`.
 - When every array has finished, `collect.sbatch` merges shards, scores, rebuilds `RESULTS.md`,
   commits `results/scores/full/` and pushes. If the push fails, push from `$BENCH_ROOT` by hand.
 

@@ -101,8 +101,8 @@ jobs:
     needs: select
     if: needs.select.outputs.methods != '[]'
     runs-on: ubuntu-latest
-    # Pagel's smoke tier takes ~1.5 h on a 4-vCPU runner
-    timeout-minutes: 240
+    # slowest smoke tier is Coinfinder, ~30 min per dataset on Linux
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:

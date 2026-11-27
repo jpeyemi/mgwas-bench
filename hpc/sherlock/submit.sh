@@ -2,7 +2,7 @@
 # Submit the full tier (or another tier) as one SLURM array per method, sized from each
 # method's hpc: block, plus a collect job that runs when they all finish.
 #   ./submit.sh                     # all methods, full tier, only unfinished tasks
-#   TIER=full ./submit.sh pagel treewas
+#   TIER=full ./submit.sh coinfinder treewas
 #   PILOT=1 ./submit.sh             # one task per method, no collect job: measure before scaling
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
