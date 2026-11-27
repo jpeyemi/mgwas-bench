@@ -1,6 +1,17 @@
 # Results
 
-_Generated 2026-11-26 21:43 UTC by `python -m bench report`. Interactive version: the GitHub Pages site built from this repo._
+_Generated 2026-11-27 01:40 UTC by `python -m bench report`. Interactive version: the GitHub Pages site built from this repo._
+
+## Tier `full`
+
+| Rank | Method | Version | Average precision | FPR (null pairs, p < 0.05) | Recall (BH q < 0.05) | Calibration |
+|---|---|---|---|---|---|---|
+| 1 | SimPhyNI | 3.0.0rc1 | 0.823 | 2.7% | 43.9% | Calibrated |
+| 2 | Fisher's exact | 1.16.3 | 0.673 | 39.3% | 80.4% | Miscalibrated |
+| 3 | treeWAS Simultaneous | f44fe94e394d | 0.564 | 20.2% | 25.9% | Miscalibrated |
+| 4 | treeWAS Subsequent | f44fe94e394d | 0.551 | 37.1% | 24.2% | Miscalibrated |
+| 5 | treeWAS Terminal | f44fe94e394d | 0.551 | 33.6% | 23.5% | Miscalibrated |
+| 6 | FaST-LMM (pyseer) | 1.4.2 | 0.362 | 7.9% | 17.3% | Inflated |
 
 ## Tier `quick`
 
@@ -8,7 +19,7 @@ _Generated 2026-11-26 21:43 UTC by `python -m bench report`. Interactive version
 |---|---|---|---|---|---|---|
 | 1 | SimPhyNI | 3.0.0rc1 | 0.937 | 3.3% | 57.6% | Calibrated |
 | 2 | Fisher's exact | 1.16.3 | 0.821 | 39.8% | 89.0% | Miscalibrated |
-| 3 | Scoary2 | 0.0.16 | 0.61 | 12.4% | 43.3% | Inflated |
+| 3 | Scoary2 | 0.0.16 | 0.607 | 12.3% | 43.7% | Inflated |
 | 4 | FaST-LMM (pyseer) | 1.4.2 | 0.528 | 7.8% | 24.2% | Inflated |
 
 ## Tier `smoke`
@@ -18,7 +29,7 @@ _Generated 2026-11-26 21:43 UTC by `python -m bench report`. Interactive version
 | 1 | SimPhyNI | 3.0.0rc1 | 0.966 | 6.8% | 76.0% | Calibrated |
 | 2 | Coinfinder | 1.2.1 | 0.907 | 28.0% | 74.0% | Miscalibrated |
 | 3 | Fisher's exact | 1.16.3 | 0.896 | 42.4% | 92.0% | Miscalibrated |
-| 4 | Scoary2 | 0.0.16 | 0.827 | 13.2% | 66.0% | Inflated |
+| 4 | Scoary2 | 0.0.16 | 0.815 | 11.0% | 62.0% | Inflated |
 | 5 | Goldfinder (Coinfinder score) | b24da4208c9d | 0.81 | 76.8% | 48.0% | Miscalibrated |
 | 6 | treeWAS Terminal | f44fe94e394d | 0.77 | 23.2% | 28.0% | Miscalibrated |
 | 7 | Pagel's test | 2.5-2 | 0.76 | 11.6% | 42.0% | Inflated |

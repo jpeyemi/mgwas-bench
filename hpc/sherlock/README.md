@@ -43,3 +43,14 @@ Settings are in `config.sh`: partition, concurrency, paths. Override any of them
 environment, e.g. `PARTITION=normal,owners ./submit.sh`. Method envs live in
 `$HOME/mgwas-bench-envs` (~8 GB); raw per-pair results go to `$SCRATCH/mgwas-bench/raw` and are
 not committed.
+
+## Syncing with a local checkout
+
+- `hpc/sherlock/push_code.sh` copies local code to Sherlock. It never touches cluster-written files
+  (full-tier scores, raw results, envs), so it's safe while jobs run. Don't use a bare
+  `rsync --delete`: it would delete `results/scores/full/`.
+- `hpc/sherlock/pull_scores.sh` copies the full-tier scores back. Then commit and push them, and the
+  Pages site rebuilds.
+- If scores are lost, regenerate them from the raw results in a job, e.g.
+  `srun -p dev -c 2 -t 30:00 python -m bench merge <methods> --tier full`.
+
