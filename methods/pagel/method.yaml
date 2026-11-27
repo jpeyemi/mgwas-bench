@@ -15,5 +15,6 @@ notes: >
 # The full tier runs on Sherlock in sharded SLURM arrays (hpc/sherlock/).
 tiers: [smoke, full]
 # cluster resources per task for the full tier (see hpc/sherlock/)
-# measured on Sherlock (pilot): 1.56 h and 1.5 GB peak per shard (226 pairs, ~97 CPU-s per pair) at 4 CPUs
-hpc: {cpus: 4, mem_gb: 8, hours: 4, shards: {full: 15}}
+# measured on Sherlock: one pilot shard took 1.56 h (~97 CPU-s per pair), but across 405 shards the
+# median was 3.2 h (~218 CPU-s per pair, mostly older sh02 nodes) and 204 shards hit a 4 h limit
+hpc: {cpus: 4, mem_gb: 8, hours: 12, shards: {full: 15}}

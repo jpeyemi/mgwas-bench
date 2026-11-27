@@ -1,6 +1,6 @@
 # Results
 
-_Generated 2026-11-27 01:40 UTC by `python -m bench report`. Interactive version: the GitHub Pages site built from this repo._
+_Generated 2026-11-27 22:54 UTC by `python -m bench report`. Interactive version: the GitHub Pages site built from this repo._
 
 ## Tier `full`
 
@@ -11,7 +11,8 @@ _Generated 2026-11-27 01:40 UTC by `python -m bench report`. Interactive version
 | 3 | treeWAS Simultaneous | f44fe94e394d | 0.564 | 20.2% | 25.9% | Miscalibrated |
 | 4 | treeWAS Subsequent | f44fe94e394d | 0.551 | 37.1% | 24.2% | Miscalibrated |
 | 5 | treeWAS Terminal | f44fe94e394d | 0.551 | 33.6% | 23.5% | Miscalibrated |
-| 6 | FaST-LMM (pyseer) | 1.4.2 | 0.362 | 7.9% | 17.3% | Inflated |
+| 6 | Scoary2 | 0.0.16 | 0.412 | 12.0% | 31.7% | Inflated |
+| 7 | FaST-LMM (pyseer) | 1.4.2 | 0.362 | 7.9% | 17.3% | Inflated |
 
 ## Tier `quick`
 
