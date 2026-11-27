@@ -59,7 +59,8 @@ def run_pair(job):
         X[[t2]].T.to_csv(d / "t2.csv")           # one "gene" per row
         try:
             scoary(genes=str(d / "t2.csv"), traits=str(d / "t1.csv"), outdir=str(d / "out"),
-                   gene_data_type="gene-count:,", n_permut=N_PERMUT, newicktree=TREE, n_cpus=1)
+                   gene_data_type="gene-count:,", n_permut=N_PERMUT, newicktree=TREE, n_cpus=1,
+                   random_state=42)   # fixed seed for reproducible permutations (paper: unseeded)
         except (Exception, SystemExit) as e:   # scoary exits when nothing passes filters
             return ("failed", t1, t2, repr(e))
         res = glob.glob(str(d / "out" / "traits" / "*" / "result.tsv"))
@@ -82,6 +83,10 @@ def main():
     pairs = pd.read_csv(a.pairs, dtype=str)
     work = Path(a.outdir) / "work"
     work.mkdir(exist_ok=True)
+    # Scoary2 opens an SQLite key-value store at import, by default ~/.cache/keyvaluestore.db.
+    # Shared by concurrent runs (and on NFS on clusters) it locks up ("database is locked") and
+    # every worker dies; give each run its own store in the work directory instead.
+    os.environ["KEY_VALUE_STORE_DB"] = str(work / "keyvaluestore.db")
     jobs = [(i, t1, t2) for i, (t1, t2) in enumerate(zip(pairs.trait1, pairs.trait2))]
     with ProcessPoolExecutor(max(1, a.threads), initializer=_init,
                              initargs=(a.traits, a.tree, str(work))) as ex:
