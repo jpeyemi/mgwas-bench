@@ -8,7 +8,7 @@ threads: 4
 timeout_min: 60
 variants: {scoary2: Scoary2}
 # cluster resources per task for the full tier (see hpc/sherlock/)
-# measured on Sherlock (pilot): ~13.5 min per full dataset at 8 CPUs. sacct reported a 2.8 GB peak,
-# but at 6 GB 57/65 datasets lost a worker process (BrokenProcessPool) while 8 GB had no failures:
-# per-worker imports spike between sacct samples, so keep generous headroom
-hpc: {cpus: 8, mem_gb: 16, hours: 3, batch: 4}
+# measured on Sherlock (pilot): ~13.5 min and 2.8 GB peak per full dataset at 8 CPUs. Earlier
+# full-tier failures (BrokenProcessPool) were Scoary2's shared SQLite cache locking up under
+# concurrency, not memory; run.py now gives each run its own store
+hpc: {cpus: 8, mem_gb: 8, hours: 3, batch: 4}
