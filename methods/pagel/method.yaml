@@ -16,4 +16,4 @@ notes: >
 tiers: [smoke, full]
 # cluster resources per task for the full tier (see hpc/sherlock/)
 # measured on Sherlock (pilot): 1.56 h and 1.5 GB peak per shard (226 pairs, ~97 CPU-s per pair) at 4 CPUs
-hpc: {cpus: 4, mem_gb: 4, hours: 4, shards: {full: 15}}
+hpc: {cpus: 4, mem_gb: 8, hours: 4, shards: {full: 15}}
