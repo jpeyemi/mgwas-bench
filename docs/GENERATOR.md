@@ -32,7 +32,8 @@ Coinfinder and Goldfinder were not benchmarked against a simulated ground truth.
 
 1. **Fit each real gene** with a Mk2 (F81) model (π, Λ) on its tree, by grid ML
    (`phylosim.fit_mk2_grid`). This engine is deliberately independent of SimPhyNI, which fits its
-   null from PastML ancestral reconstructions; sharing an estimator would favour SimPhyNI.
+   null from its own ancestral state reconstruction (a custom method derived from PastML); sharing
+   an estimator would favour SimPhyNI.
 2. **Draw a stochastic map of A** (Nielsen 2002; Huelsenbeck et al. 2003) given its real tip states:
    - Pruning likelihoods, then node states sampled top-down.
    - Each branch's path given its endpoints, by uniformisation at rate Λ. For two states every

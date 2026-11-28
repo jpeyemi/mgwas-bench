@@ -3,7 +3,8 @@
 Trait A is a real accessory gene on its real PanX tree. Its evolutionary history is not fixed
 to one reconstruction: each replicate draws a fresh stochastic map (Nielsen 2002; Huelsenbeck
 et al. 2003) under a Mk2 model fitted with this module's own engine (``phylosim``), not with
-the PastML / ACR code used by SimPhyNI, so the generator does not share a method's estimator.
+SimPhyNI's ancestral state reconstruction (a custom method derived from PastML), so the generator
+does not share a method's estimator.
 
 Trait B is simulated along A's map. B's gain and loss rates depend on A's current state:
 
