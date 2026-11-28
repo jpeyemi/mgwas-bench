@@ -119,9 +119,12 @@ def score(pairs: pd.DataFrame, res: pd.DataFrame, strata: str | None = "d_stratu
     p, truth, pred = m.pvalue.to_numpy(), m.truth.to_numpy(), m.pred.to_numpy()
     hit = (truth != 0) & (pred == truth)
     n_true = int((truth != 0).sum())
-    null = truth == 0
+    # confounders (e.g. co-gained, physically linked genes) are not associated: calls on them
+    # are false, but they are kept out of the calibration of the null
+    conf = m["confounder"].to_numpy(bool) if "confounder" in m else np.zeros(len(m), bool)
+    null = (truth == 0) & ~conf
     out = {"n_pairs": len(m), "n_true": n_true, "n_null": int(null.sum()),
-           "coverage": float(m.found.mean())}
+           "n_confounder": int(conf.sum()), "coverage": float(m.found.mean())}
 
     # calibration on independent pairs
     pn = p[null]
@@ -130,6 +133,23 @@ def score(pairs: pd.DataFrame, res: pd.DataFrame, strata: str | None = "d_stratu
         out[f"null_fpr_ratio@{a}"] = out[f"null_fpr@{a}"] / a
     out["null_ks"] = ks_uniform(pn)
     out["null_lambda_gc"] = lambda_gc(pn)
+
+    # null FPR per null class (e.g. hard-null types), when the pairs carry strata
+    if strata and strata in m:
+        st = m[strata].to_numpy()
+        for c in pd.unique(st[null]):
+            g = null & (st == c)
+            out[f"null_fpr@0.05[{c}]"] = float(np.mean(p[g] < 0.05))
+
+    # confounders: share flagged (lower is better), overall and by the evolutionary evidence
+    if conf.any():
+        q_bh = adjust(p, "bh")
+        groups = [("", conf)]
+        if "events_bin" in m:
+            groups += [(f"[{b}]", conf & (m.events_bin.to_numpy() == b)) for b in ("<=5", "6-20", ">20")]
+        for tag, g in groups:
+            out[f"confounder_fpr@0.05{tag}"] = float(np.mean(p[g] < 0.05)) if g.any() else np.nan
+            out[f"confounder_bh@0.05{tag}"] = float(np.mean(q_bh[g] < 0.05)) if g.any() else np.nan
 
     # selection
     for name, meth, q in SELECTION:

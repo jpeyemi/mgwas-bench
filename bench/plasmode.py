@@ -18,7 +18,10 @@ null pairs with a realistic A. Pair classes:
 
     plasmode     psi = +-2 I ln 10, I in {0.25, 0.5, 1}; nulls psi = 0
     cogain       psi = 0, but at each gain of A on the map B is also gained with probability p
-                 (operon / mobile-element co-transfer); scored as associated (+1)
+                 (operon / mobile-element co-transfer). These pairs are CONFOUNDERS: physically
+                 linked genes are gained together because of where they sit, not because of
+                 epistasis, so a good method should not flag them (truth 0, confounder = True),
+                 especially when A has few evolutionary events
     clade_shift  null: B's rate is multiplied by k inside a random clade unrelated to A
     burst        null: B's rate is multiplied by k below one of A's gain branches (a rate shift
                  co-located with A's gain but independent of A's state)
@@ -285,7 +288,7 @@ def build_dataset(sp: Species, scenario: str, rng, design=None) -> tuple[pd.Data
         jobs += [(0, 0, 0.0, "null", {"I": 0.0})] * d["null"]
     elif scenario == "cogain":
         for p in d["p"]:
-            jobs += [(1, 1, p, f"cogain p={p:g}", {"cogain_p": p})] * d["per_level"]
+            jobs += [(0, 0, 0.0, f"cogain p={p:g}", {"cogain_p": p})] * d["per_level"]
         jobs += [(0, 0, 0.0, "null", {})] * d["null"]
     elif scenario == "hardnull":
         jobs += [(0, 0, 0.0, "clade_shift", {"hard": "clade_shift"})] * d["clade_shift"]
@@ -326,6 +329,9 @@ def build_dataset(sp: Species, scenario: str, rng, design=None) -> tuple[pd.Data
     X = pd.DataFrame(cols, index=pd.Index(leaf_names, name="tip")).astype(np.uint8)
     pairs = pd.DataFrame(rows)
     pairs.insert(0, "pair_id", pairs.trait1 + "|" + pairs.trait2)
+    pairs["confounder"] = pairs.stratum.str.startswith("cogain")
+    # evolutionary evidence behind a pair: A's minimum number of changes (Fitch)
+    pairs["events_bin"] = pd.cut(pairs.a_fitch, [-1, 5, 20, np.inf], labels=["<=5", "6-20", ">20"]).astype(str)
     pairs["prev_trait1"] = X[pairs.trait1].mean().values
     pairs["prev_trait2"] = X[pairs.trait2].mean().values
     pairs["tip_log_or"] = [tip_log_or(X[a].values, X[b].values) for a, b in zip(pairs.trait1, pairs.trait2)]

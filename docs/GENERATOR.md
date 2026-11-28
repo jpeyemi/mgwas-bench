@@ -55,7 +55,7 @@ Coinfinder and Goldfinder were not benchmarked against a simulated ground truth.
 | Tier | Pair classes (per species) | Truth |
 |---|---|---|
 | `panx-plasmode` | I = ±0.25, ±0.5, ±1 (20 pairs each); 240 nulls (ψ = 0) | sign of I; null 0 |
-| `panx-cogain` | At each gain of A on the map, B is also gained with p = 0.5 or 0.9 (60 each; ψ = 0 otherwise); 240 nulls | co-gain counts as **associated (+1)**, by decision; models operon / mobile-element co-transfer (Hall et al. 2021) |
+| `panx-cogain` | At each gain of A on the map, B is also gained with p = 0.5 or 0.9 (60 each; ψ = 0 otherwise); 240 nulls | co-gained pairs are **confounders (truth 0)**: physically linked genes (operon / mobile-element co-transfer; Hall et al. 2021) are gained together because of where they sit, not because of epistasis, so a good method should not flag them, especially when A has few evolutionary events |
 | `panx-hardnull` | All null, 120 of each: **clade_shift** (B's rate ×10 inside a random clade); **burst** (B's rate ×10 below one of A's gain branches: a rate shift co-located with A's gain but independent of A's state); **restricted** (B absent at the root and gained only inside 1–2 random clades) | 0 |
 | `panx-joint` | Both traits from the 4-state CTMC of the SimPhyNI paper (`phylosim.simulate_pairs`, conditional-F81 form, exactly independent at I = 0) with real genes' fitted rates, on the same trees | control |
 

@@ -56,6 +56,9 @@ def summarize(df: pd.DataFrame) -> pd.DataFrame:
             r[f"false_calls_null_{sel}"] = int(ok.loc[ok.effect_size == 0, f"false_calls_{sel}"].sum()) if len(ok) else 0
         for c in ("avg_precision", "recall@prec0.95", "pr_auc_pos", "pr_auc_neg", "roc_auc_pos", "roc_auc_neg"):
             r[c] = assoc[c].mean() if len(assoc) else np.nan
+        # confounder (co-gain) and per-class null rates: mean over datasets
+        for c in [c for c in g.columns if c.startswith(("confounder_", "null_fpr@0.05["))]:
+            r[c] = ok[c].mean() if len(ok) else np.nan
         if len(ok):
             w = ok.n_null
             for c in ("null_fpr@0.05", "null_fpr@0.01"):
@@ -114,6 +117,20 @@ def results_md(summary: pd.DataFrame) -> str:
         # all-null tiers (e.g. hard nulls) have no average precision: rank by FPR instead
         t = (t.sort_values("null_fpr@0.05") if t.avg_precision.isna().all()
              else t.sort_values("avg_precision", ascending=False, na_position="last"))
+        if "confounder_bh@0.05" in t and t["confounder_bh@0.05"].notna().any():
+            # co-gain tier: physically linked pairs are confounders; flagging them is an error
+            t = t.sort_values("confounder_bh@0.05")
+            lines += [f"## Tier `{tier}`", "",
+                      "Ranked by the share of co-gained (physically linked) pairs flagged at BH q < 0.05. "
+                      "Lower is better: co-location is a confounder, not evidence of epistasis.", "",
+                      "| Rank | Method | Version | Co-gained pairs flagged (BH q < 0.05) | Flagged, A with ≤ 5 events | "
+                      "Flagged at p < 0.05 | FPR (independent pairs) | Calibration |", "|---|---|---|---|---|---|---|---|"]
+            for k, (_, r) in enumerate(t.iterrows(), 1):
+                lines.append(f"| {k} | {r.label} | {r.version} | {_fmt(r['confounder_bh@0.05'], True)} | "
+                             f"{_fmt(r.get('confounder_bh@0.05[<=5]'), True)} | {_fmt(r['confounder_fpr@0.05'], True)} | "
+                             f"{_fmt(r.get('null_fpr@0.05'), True)} | {r.calibration_label} |")
+            lines.append("")
+            continue
         lines += [f"## Tier `{tier}`", "",
                   "| Rank | Method | Version | Average precision | FPR (null pairs, p < 0.05) | Recall (BH q < 0.05) | Calibration |",
                   "|---|---|---|---|---|---|---|"]
@@ -121,6 +138,13 @@ def results_md(summary: pd.DataFrame) -> str:
             lines.append(
                 f"| {k} | {r.label} | {r.version} | {_fmt(r.avg_precision)} | {_fmt(r.get('null_fpr@0.05'), True)} | "
                 f"{_fmt(r['recall_BH@0.05'], True)} | {r.calibration_label} |")
+        classes = [c for c in t.columns if c.startswith("null_fpr@0.05[") and t[c].notna().any()]
+        if t.avg_precision.isna().all() and classes:
+            lines += ["", "FPR by null class (p < 0.05):", "",
+                      "| Method | " + " | ".join(c[14:-1].replace("_", " ") for c in classes) + " |",
+                      "|---" * (len(classes) + 1) + "|"]
+            for _, r in t.iterrows():
+                lines.append(f"| {r.label} | " + " | ".join(_fmt(r[c], True) for c in classes) + " |")
         lines.append("")
     lines += ["Methods are ranked by **average precision**: the area under the precision-recall curve "
               "when pairs are ordered by p-value, averaged over datasets with a planted effect. A pair counts as a "

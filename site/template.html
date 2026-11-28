@@ -69,6 +69,11 @@ svg .lbl { fill: var(--text-secondary); font-size: 12px; }
 .tip b { font-weight: 600; }
 .overflow { overflow-x: auto; }
 footer { color: var(--text-muted); font-size: 12px; margin-top: 32px; }
+.about h3 { font-size: 13px; margin: 12px 0 4px; }
+.about p { margin: 0 0 8px; max-width: 860px; color: var(--text-secondary); }
+.about .callout { border-left: 3px solid var(--warning); padding: 8px 12px; margin: 10px 0 4px; background: var(--page); color: var(--text-primary); max-width: 860px; }
+.dslist h3 { font-size: 14px; margin: 16px 0 4px; }
+.dslist p { margin: 0 0 6px; max-width: 900px; color: var(--text-secondary); }
 .legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-secondary); margin: 4px 0 12px; align-items: center; flex-wrap: wrap; }
 .legend i { display: inline-block; width: 16px; height: 2px; vertical-align: middle; margin-right: 6px; }
 </style>
@@ -80,7 +85,9 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 32px; }
   <p class="lede">This page compares microbial GWAS and co-occurrence methods on the synthetic benchmark from
     <em>High Precision Binary Trait Association on Phylogenetic Trees</em>
     (<a href="https://doi.org/10.5281/zenodo.20345400">Zenodo 10.5281/zenodo.20345400</a>). Each method is re-run
-    automatically when it publishes a new release. <span id="generated" class="muted"></span></p>
+    automatically when it publishes a new release. Semi-synthetic tiers on 11 real PanX pangenomes (<code>panx-*</code>)
+    test realistic associations, physically linked genes (a confounder) and hard nulls; each tier explains what good
+    performance looks like. <span id="generated" class="muted"></span></p>
 
   <div class="filters">
     <span class="seg" id="tierSeg" role="group" aria-label="Tier"></span>
@@ -88,17 +95,19 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 32px; }
     <span class="small muted" id="tierNote"></span>
   </div>
 
+  <section class="card about" id="aboutCard">
+    <h2 id="aboutTitle"></h2>
+    <div id="aboutBody"></div>
+  </section>
+
   <section class="card">
     <h2>Leaderboard</h2>
-    <p class="sub">Ranked by average precision, the area under the precision-recall curve when pairs are ordered by
-      p-value, averaged over datasets with a planted effect. A pair counts as a hit only if it is truly associated
-      <em>and</em> the reported sign is right. FPR is the share of independent pairs with p &lt; 0.05 (5% when
-      calibrated). Recall is the share of planted pairs called at BH q &lt; 0.05. Click a column to sort.
+    <p class="sub"><span id="boardSub"></span> Click a column to sort.
       Download the data: <a href="data/summary.csv">summary.csv</a> and <a href="data/scores_per_dataset.csv">scores_per_dataset.csv</a>.</p>
     <div class="overflow"><table id="board"></table></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="apCard">
     <h2>Average precision as effect size grows</h2>
     <p class="sub">Average precision for each method (blue), with the other methods in gray for context. Effect size 0
       has no planted associations, so each panel's subtitle gives the FPR on those all-null datasets instead.</p>
@@ -121,6 +130,13 @@ footer { color: var(--text-muted); font-size: 12px; margin-top: 32px; }
     <div class="multiples" id="history"></div>
   </section>
 
+  <section class="card" id="allDatasets">
+    <h2>All datasets</h2>
+    <p class="sub">Every tier on this page, what it contains and what a good method does on it. Details:
+      docs/DATASETS.md and docs/GENERATOR.md in the repository.</p>
+    <div id="allDatasetsBody"></div>
+  </section>
+
   <footer>
     Metrics are defined in METRICS.md and the methods and their pinned versions in <code>methods/</code> in the repository.
     Method authors are welcome to open a pull request that tunes their wrapper.
@@ -136,7 +152,8 @@ const NS = "http://www.w3.org/2000/svg";
 const pct = x => x == null ? "–" : (100 * x).toFixed(1) + "%";
 const num = (x, d = 3) => x == null ? "–" : (+x).toPrecision(d);
 const secs = x => x == null ? "–" : x < 60 ? x.toFixed(1) + " s" : (x / 60).toFixed(1) + " min";
-let state = { tier: DATA.tiers[0], version: "latest", sort: { key: "avg_precision", dir: -1 } };
+const startTier = DATA.tiers.includes(decodeURIComponent(location.hash.slice(1))) ? decodeURIComponent(location.hash.slice(1)) : DATA.tiers[0];
+let state = { tier: startTier, version: "latest", sort: defaultSort(startTier) };
 
 function el(tag, attrs = {}, parent) {
   const e = document.createElementNS(NS, tag);
@@ -176,12 +193,12 @@ function renderFilters() {
   for (const t of DATA.tiers) {
     const b = document.createElement("button");
     b.textContent = t; b.setAttribute("aria-pressed", t === state.tier);
-    b.onclick = () => { state.tier = t; renderAll(); };
+    b.onclick = () => { state.tier = t; state.sort = defaultSort(t); history.replaceState(null, "", "#" + t); renderAll(); };
     seg.appendChild(b);
   }
   const notes = { smoke: "Smoke: 1 tree, 2 effect sizes, 150 pairs each. A wiring check only, too small to rank methods.",
     "panx-plasmode": "PanX plasmode: real accessory genes on 11 real PanX trees; partners simulated along stochastic maps of the real gene (interaction I = ±0.25, ±0.5, ±1) plus exact nulls.",
-    "panx-cogain": "PanX co-gain: partners co-gained with the real gene on the same branch (p = 0.5, 0.9), counted as associations, plus exact nulls.",
+    "panx-cogain": "PanX co-gain: partners co-gained with the real gene on the same branch (p = 0.5, 0.9), a confounder that should not be flagged, plus exact nulls.",
     "panx-hardnull": "PanX hard nulls: partners independent of the real gene but with rate shifts in a random clade, at one of the real gene's gains, or lineage-restricted. All pairs are null; read the FPR.",
     "panx-joint": "PanX joint: both traits simulated with the 4-state model of the SimPhyNI paper on the same 11 PanX trees, using real genes' fitted rates (control for the plasmode tier).",
     quick: "Quick: 4 trees × 4 effect sizes × 800 pairs. Refreshed on every release.",
@@ -189,8 +206,74 @@ function renderFilters() {
   $("#tierNote").textContent = notes[state.tier] || "";
 }
 
+// ------------------------------------------------------------------ dataset descriptions
+const DATASETS = {
+  full: { title: "Full: the paper's synthetic benchmark",
+    what: "The 66 synthetic datasets of the SimPhyNI paper (Zenodo 10.5281/zenodo.20345400): 11 coalescent (msprime) trees of 500 tips × 6 interaction strengths (0, 0.15, 0.5, 0.7, 1, 2). Each dataset has 1,200 traits and 3,600 labelled pairs: 300 co-occurring, 300 avoiding and 3,000 independent. Both traits of a pair are simulated together with a 4-state gain/loss model whose rates come from real E. coli genes.",
+    good: "High average precision and recall, even at small interaction strengths, while the share of independent pairs with p < 0.05 stays at or below 5%. At strength 0 every call is a false positive." },
+  quick: { title: "Quick: a subset of the paper's benchmark",
+    what: "4 of the 11 trees × interaction strengths 0, 0.5, 1 and 2 × 800 pairs (100 co-occurring, 100 avoiding, 600 independent). Small enough to re-run automatically on GitHub every time a method releases a new version.",
+    good: "The same as the full tier; use it to follow methods across versions." },
+  smoke: { title: "Smoke: a wiring check",
+    what: "One tree, interaction strengths 0 and 2, 150 pairs each. Run by CI on every change to make sure each wrapper installs, runs and parses.",
+    good: "Too small to rank methods; only that every method finishes." },
+  "panx-plasmode": { title: "PanX plasmode: real genes with planted partners",
+    what: "11 real bacterial pangenomes from PanX (≤ 500 strains each). Trait A is a real accessory gene on its real strain tree. Its partner B is simulated along a sampled evolutionary history of A, gaining and losing at rates that depend on whether A is present: interaction I = ±0.25, ±0.5 or ±1 (positive: B prefers A; negative: B avoids A). Null pairs (I = 0) are exactly independent of a real gene. Because A keeps real clonal structure, lineage restriction and horizontal-transfer patterns, this is the most realistic test of real associations here.",
+    good: "Rank true pairs above independent ones (high average precision) without raising the share of null pairs with p < 0.05 above 5%. Recall is low for every calibrated method: real gene histories carry few informative events, so a method that recalls much more is usually paying for it in false positives." },
+  "panx-cogain": { title: "PanX co-gain: physically linked genes (a confounder)",
+    what: "Same real genes and trees, but B is gained on the same branch as each gain of A with probability 0.5 or 0.9, and otherwise evolves independently of A, like genes in one operon or on one mobile element that are transferred together.",
+    good: "A good method does <b>not</b> flag these pairs.",
+    callout: "Genes that are physically linked are gained together because of where they sit, not because of epistasis, so they are poor candidates for evolutionary association as a proxy for genetic interaction. Co-location is a prime confounder of an association analysis. A good method should not call these pairs associated, especially when the pair rests on few evolutionary events (here: trait A with ≤ 5 changes). Lower is better in this tier." },
+  "panx-hardnull": { title: "PanX hard nulls: independent pairs built to fool methods",
+    what: "Every pair is independent, but B has a feature that mimics association: its rate jumps ×10 inside a random clade (clade shift); its rate jumps ×10 below a branch where A was gained, without depending on A (burst); or B exists only in one or two clades (lineage-restricted).",
+    good: "About 5% of pairs with p < 0.05 in every class. Anything well above that is confounding by lineage or rate heterogeneity, which in real data produces false associations." },
+  "panx-joint": { title: "PanX joint: the paper's model on real trees (control)",
+    what: "Both traits simulated together with the 4-state model of the SimPhyNI paper on the same 11 PanX trees, with real genes' fitted rates and the same interaction strengths as the plasmode tier.",
+    good: "Compare with the plasmode tier: the gap shows how much harder associations are to find when one gene has a real history." },
+};
+const TIER_SUB = {
+  "panx-cogain": "Ranked by the share of co-gained (physically linked) pairs flagged at BH q < 0.05; <b>lower is better</b>. FPR is the share of truly independent pairs with p < 0.05.",
+  "panx-hardnull": "All pairs are independent. Ranked by the share with p < 0.05 (5% when calibrated); lower is better.",
+};
+const DEFAULT_SUB = "Ranked by average precision, the area under the precision-recall curve when pairs are ordered by p-value, averaged over datasets with a planted effect. A pair counts as a hit only if it is truly associated <em>and</em> the reported sign is right. FPR is the share of independent pairs with p &lt; 0.05 (5% when calibrated). Recall is the share of planted pairs called at BH q &lt; 0.05.";
+function defaultSort(tier) {
+  if (tier === "panx-cogain") return { key: "confounder_bh@0.05", dir: 1 };
+  if (tier === "panx-hardnull") return { key: "null_fpr@0.05", dir: 1 };
+  return { key: "avg_precision", dir: -1 };
+}
+function renderAbout() {
+  const d = DATASETS[state.tier];
+  $("#aboutCard").style.display = d ? "" : "none";
+  if (d) {
+    $("#aboutTitle").textContent = d.title;
+    $("#aboutBody").innerHTML = `<h3>What the data are</h3><p>${d.what}</p><h3>What good performance looks like</h3><p>${d.good}</p>` +
+      (d.callout ? `<div class="callout">${d.callout}</div>` : "");
+  }
+  $("#boardSub").innerHTML = TIER_SUB[state.tier] || DEFAULT_SUB;
+  $("#allDatasetsBody").innerHTML = `<div class="dslist">` + Object.values(DATASETS).map(d =>
+    `<h3>${d.title}</h3><p>${d.what}</p><p><b>Good performance:</b> ${d.good}${d.callout ? " " + d.callout : ""}</p>`).join("") + `</div>`;
+}
+
 // ------------------------------------------------------------------ leaderboard
-const COLS = [
+const COLS_COGAIN = [
+  { key: "label", name: "Method", fmt: (v, r) => `<b>${v}</b>` },
+  { key: "version", name: "Version", fmt: v => `<span class="muted">${v}</span>` },
+  { key: "confounder_bh@0.05", name: "Co-gained pairs<br>flagged, BH q&lt;0.05", bar: true },
+  { key: "confounder_bh@0.05[<=5]", name: "Flagged, A with<br>≤ 5 events", bar: true },
+  { key: "confounder_fpr@0.05", name: "Flagged<br>p&lt;0.05", pctOnly: true },
+  { key: "null_fpr@0.05", name: "FPR<br>independent, p&lt;0.05", pctOnly: true },
+  { key: "calibration_label", name: "Calibration", fmt: (v, r) => `<span class="chip">${statusIcon(r.calibration)}${v}</span>` },
+];
+const COLS_HARDNULL = [
+  { key: "label", name: "Method", fmt: (v, r) => `<b>${v}</b>` },
+  { key: "version", name: "Version", fmt: v => `<span class="muted">${v}</span>` },
+  { key: "null_fpr@0.05", name: "FPR<br>all, p&lt;0.05", bar: true },
+  { key: "null_fpr@0.05[clade_shift]", name: "Clade<br>shift", pctOnly: true },
+  { key: "null_fpr@0.05[burst]", name: "Burst at<br>A's gain", pctOnly: true },
+  { key: "null_fpr@0.05[restricted]", name: "Lineage-<br>restricted", pctOnly: true },
+  { key: "calibration_label", name: "Calibration", fmt: (v, r) => `<span class="chip">${statusIcon(r.calibration)}${v}</span>` },
+];
+const COLS_DEFAULT = [
   { key: "label", name: "Method", fmt: (v, r) => `<b>${v}</b>` },
   { key: "version", name: "Version", fmt: v => `<span class="muted">${v}</span>` },
   { key: "avg_precision", name: "Average<br>precision", bar: true, plain: true },
@@ -201,6 +284,7 @@ const COLS = [
 function renderBoard() {
   const t = $("#board"); t.innerHTML = "";
   const data = rows().slice();
+  const COLS = state.tier === "panx-cogain" ? COLS_COGAIN : state.tier === "panx-hardnull" ? COLS_HARDNULL : COLS_DEFAULT;
   let { key, dir } = state.sort;
   // all-null tiers (hard nulls) have no average precision: rank by FPR, lowest first
   if (key === "avg_precision" && data.every(r => r.avg_precision == null)) { key = "null_fpr@0.05"; dir = 1; }
@@ -330,7 +414,8 @@ function renderHistory() {
 
 function renderAll() {
   $("#generated").textContent = `Last updated ${DATA.generated.replace("T", " ").replace("+00:00", "")} UTC.`;
-  renderFilters(); renderBoard(); renderRecall(); renderCalib(); renderHistory();
+  renderFilters(); renderAbout(); renderBoard(); renderRecall(); renderCalib(); renderHistory();
+  $("#apCard").style.display = rows().some(r => r.avg_precision != null) ? "" : "none";
 }
 $("#versionSel").onchange = e => { state.version = e.target.value; renderAll(); };
 renderAll();

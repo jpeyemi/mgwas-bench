@@ -1,6 +1,6 @@
 # Results
 
-_Generated 2026-11-28 18:34 UTC by `python -m bench report`. Interactive version: the GitHub Pages site built from this repo._
+_Generated 2026-11-28 22:47 UTC by `python -m bench report`. Interactive version: the GitHub Pages site built from this repo._
 
 ## Tier `full`
 
@@ -26,12 +26,14 @@ _Generated 2026-11-28 18:34 UTC by `python -m bench report`. Interactive version
 
 ## Tier `panx-cogain`
 
-| Rank | Method | Version | Average precision | FPR (null pairs, p < 0.05) | Recall (BH q < 0.05) | Calibration |
-|---|---|---|---|---|---|---|
-| 1 | FaST-LMM (pyseer) | 1.4.2 | 0.703 | 8.4% | 41.6% | Inflated |
-| 2 | SimPhyNI | 3.0.0rc1 | 0.553 | 2.0% | 1.7% | Calibrated |
-| 3 | Fisher's exact | 1.16.3 | 0.476 | 34.3% | 42.6% | Miscalibrated |
-| 4 | Scoary2 | 0.0.16 | 0.475 | 15.0% | 24.6% | Miscalibrated |
+Ranked by the share of co-gained (physically linked) pairs flagged at BH q < 0.05. Lower is better: co-location is a confounder, not evidence of epistasis.
+
+| Rank | Method | Version | Co-gained pairs flagged (BH q < 0.05) | Flagged, A with ≤ 5 events | Flagged at p < 0.05 | FPR (independent pairs) | Calibration |
+|---|---|---|---|---|---|---|---|
+| 1 | SimPhyNI | 3.0.0rc1 | 1.7% | 0.9% | 15.7% | 2.0% | Calibrated |
+| 2 | Scoary2 | 0.0.16 | 28.6% | 35.2% | 43.0% | 15.0% | Miscalibrated |
+| 3 | FaST-LMM (pyseer) | 1.4.2 | 42.8% | 22.0% | 50.5% | 8.4% | Inflated |
+| 4 | Fisher's exact | 1.16.3 | 49.6% | 50.4% | 57.7% | 34.3% | Miscalibrated |
 
 ## Tier `panx-hardnull`
 
@@ -41,6 +43,15 @@ _Generated 2026-11-28 18:34 UTC by `python -m bench report`. Interactive version
 | 2 | FaST-LMM (pyseer) | 1.4.2 | – | 9.6% | – | Inflated |
 | 3 | Scoary2 | 0.0.16 | – | 13.0% | – | Inflated |
 | 4 | Fisher's exact | 1.16.3 | – | 36.9% | – | Miscalibrated |
+
+FPR by null class (p < 0.05):
+
+| Method | clade shift | burst | restricted |
+|---|---|---|---|
+| SimPhyNI | 2.2% | 1.7% | 4.2% |
+| FaST-LMM (pyseer) | 10.2% | 9.1% | 9.5% |
+| Scoary2 | 16.1% | 16.9% | 5.8% |
+| Fisher's exact | 33.8% | 32.8% | 44.2% |
 
 ## Tier `panx-joint`
 

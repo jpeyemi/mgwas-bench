@@ -7,7 +7,8 @@ of *High Precision Binary Trait Association on Phylogenetic Trees* (SimPhyNI; da
 automatically when it publishes a new release.
 
 - **Results:** [RESULTS.md](RESULTS.md) and the interactive site at <https://jpeyemi.github.io/mgwas-bench/> (built from `site/`).
-- **Metrics:** [METRICS.md](METRICS.md).
+- **Datasets and what good performance looks like:** [docs/DATASETS.md](docs/DATASETS.md).
+- **Metrics:** [METRICS.md](METRICS.md). **PanX generator:** [docs/GENERATOR.md](docs/GENERATOR.md).
 - **Methods and pinned versions:** [`methods/`](methods/).
 
 | Method | Source of releases | Tiers |

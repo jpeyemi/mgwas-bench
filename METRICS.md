@@ -31,6 +31,8 @@ same rule. Code: [`bench/metrics.py`](bench/metrics.py).
 | `recall@prec0.95` | Largest recall at which precision is ≥ 0.95 along that ranking: how far down the list the results can be trusted |
 | `pr_auc_pos/neg`, `roc_auc_pos/neg` | The paper's per-direction curves: score = −log10 p, negated when the sign is wrong |
 | `sign_error_rate` | Among true pairs with p < 0.05, the share reported with the wrong sign |
+| `confounder_fpr@0.05`, `confounder_bh@0.05` | Share of confounder pairs (co-gained, physically linked; `panx-cogain`) with p < 0.05 / called at BH q < 0.05, overall and by A's Fitch events (`[<=5]`, `[6-20]`, `[>20]`). Lower is better. Confounders are excluded from `null_fpr`. |
+| `null_fpr@0.05[<class>]` | Null FPR per null class (e.g. the `panx-hardnull` classes) |
 | `wall_s`, `max_rss_mb` | Wall time and peak memory of the wrapper, including tree/ACR preprocessing |
 
 ## Aggregation (leaderboard)
@@ -43,6 +45,10 @@ The leaderboard shows four metrics, in this order, and ranks methods by the firs
 4. **Calibration**: FPR relative to α (labels below).
 
 Every other metric in the table above is still computed and published in the per-dataset score files.
+
+Two tiers rank differently, because average precision is undefined or beside the point there:
+`panx-cogain` ranks by `confounder_bh@0.05` (lower is better: co-location is a confounder) and
+`panx-hardnull` (all pairs null) ranks by `null_fpr@0.05`. See [docs/DATASETS.md](docs/DATASETS.md).
 
 - Recall and ranking metrics are averaged over datasets with effect size > 0.
 - FDP is **pooled** across all datasets: Σ false calls / Σ calls. This includes effect-size-0 datasets,
