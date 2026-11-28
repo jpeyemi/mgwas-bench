@@ -1,6 +1,6 @@
 # Results
 
-_Generated 2026-11-28 13:38 UTC by `python -m bench report`. Interactive version: the GitHub Pages site built from this repo._
+_Generated 2026-11-28 18:34 UTC by `python -m bench report`. Interactive version: the GitHub Pages site built from this repo._
 
 ## Tier `full`
 
@@ -14,6 +14,42 @@ _Generated 2026-11-28 13:38 UTC by `python -m bench report`. Interactive version
 | 6 | treeWAS Terminal | f44fe94e394d | 0.551 | 33.6% | 23.5% | Miscalibrated |
 | 7 | Scoary2 | 0.0.16 | 0.412 | 12.0% | 31.7% | Inflated |
 | 8 | FaST-LMM (pyseer) | 1.4.2 | 0.362 | 7.9% | 17.3% | Inflated |
+
+## Tier `panx-plasmode`
+
+| Rank | Method | Version | Average precision | FPR (null pairs, p < 0.05) | Recall (BH q < 0.05) | Calibration |
+|---|---|---|---|---|---|---|
+| 1 | SimPhyNI | 3.0.0rc1 | 0.563 | 2.0% | 2.9% | Calibrated |
+| 2 | Fisher's exact | 1.16.3 | 0.408 | 36.2% | 36.0% | Miscalibrated |
+| 3 | FaST-LMM (pyseer) | 1.4.2 | 0.399 | 7.7% | 7.3% | Inflated |
+| 4 | Scoary2 | 0.0.16 | 0.359 | 16.4% | 13.7% | Miscalibrated |
+
+## Tier `panx-cogain`
+
+| Rank | Method | Version | Average precision | FPR (null pairs, p < 0.05) | Recall (BH q < 0.05) | Calibration |
+|---|---|---|---|---|---|---|
+| 1 | FaST-LMM (pyseer) | 1.4.2 | 0.703 | 8.4% | 41.6% | Inflated |
+| 2 | SimPhyNI | 3.0.0rc1 | 0.553 | 2.0% | 1.7% | Calibrated |
+| 3 | Fisher's exact | 1.16.3 | 0.476 | 34.3% | 42.6% | Miscalibrated |
+| 4 | Scoary2 | 0.0.16 | 0.475 | 15.0% | 24.6% | Miscalibrated |
+
+## Tier `panx-hardnull`
+
+| Rank | Method | Version | Average precision | FPR (null pairs, p < 0.05) | Recall (BH q < 0.05) | Calibration |
+|---|---|---|---|---|---|---|
+| 1 | SimPhyNI | 3.0.0rc1 | – | 2.7% | – | Calibrated |
+| 2 | FaST-LMM (pyseer) | 1.4.2 | – | 9.6% | – | Inflated |
+| 3 | Scoary2 | 0.0.16 | – | 13.0% | – | Inflated |
+| 4 | Fisher's exact | 1.16.3 | – | 36.9% | – | Miscalibrated |
+
+## Tier `panx-joint`
+
+| Rank | Method | Version | Average precision | FPR (null pairs, p < 0.05) | Recall (BH q < 0.05) | Calibration |
+|---|---|---|---|---|---|---|
+| 1 | SimPhyNI | 3.0.0rc1 | 0.764 | 2.1% | 18.6% | Calibrated |
+| 2 | Fisher's exact | 1.16.3 | 0.631 | 36.6% | 62.1% | Miscalibrated |
+| 3 | Scoary2 | 0.0.16 | 0.587 | 11.0% | 26.0% | Inflated |
+| 4 | FaST-LMM (pyseer) | 1.4.2 | 0.524 | 9.9% | 18.8% | Inflated |
 
 ## Tier `quick`
 

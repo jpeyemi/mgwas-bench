@@ -201,7 +201,9 @@ const COLS = [
 function renderBoard() {
   const t = $("#board"); t.innerHTML = "";
   const data = rows().slice();
-  const { key, dir } = state.sort;
+  let { key, dir } = state.sort;
+  // all-null tiers (hard nulls) have no average precision: rank by FPR, lowest first
+  if (key === "avg_precision" && data.every(r => r.avg_precision == null)) { key = "null_fpr@0.05"; dir = 1; }
   data.sort((a, b) => {
     const x = a[key], y = b[key];
     if (x == null) return 1; if (y == null) return -1;

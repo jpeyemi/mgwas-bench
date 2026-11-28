@@ -110,7 +110,10 @@ def results_md(summary: pd.DataFrame) -> str:
              "Interactive version: the GitHub Pages site built from this repo._", ""]
     lead = latest(summary)
     for tier in [t for t in TIER_ORDER if t in set(lead.tier)]:
-        t = lead[lead.tier == tier].sort_values("avg_precision", ascending=False, na_position="last")
+        t = lead[lead.tier == tier]
+        # all-null tiers (e.g. hard nulls) have no average precision: rank by FPR instead
+        t = (t.sort_values("null_fpr@0.05") if t.avg_precision.isna().all()
+             else t.sort_values("avg_precision", ascending=False, na_position="last"))
         lines += [f"## Tier `{tier}`", "",
                   "| Rank | Method | Version | Average precision | FPR (null pairs, p < 0.05) | Recall (BH q < 0.05) | Calibration |",
                   "|---|---|---|---|---|---|---|"]
