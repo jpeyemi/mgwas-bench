@@ -1,18 +1,19 @@
 # Results
 
-_Generated 2026-11-27 23:06 UTC by `python -m bench report`. Interactive version: the GitHub Pages site built from this repo._
+_Generated 2026-11-28 13:38 UTC by `python -m bench report`. Interactive version: the GitHub Pages site built from this repo._
 
 ## Tier `full`
 
 | Rank | Method | Version | Average precision | FPR (null pairs, p < 0.05) | Recall (BH q < 0.05) | Calibration |
 |---|---|---|---|---|---|---|
 | 1 | SimPhyNI | 3.0.0rc1 | 0.823 | 2.7% | 43.9% | Calibrated |
-| 2 | Fisher's exact | 1.16.3 | 0.673 | 39.3% | 80.4% | Miscalibrated |
-| 3 | treeWAS Simultaneous | f44fe94e394d | 0.564 | 20.2% | 25.9% | Miscalibrated |
-| 4 | treeWAS Subsequent | f44fe94e394d | 0.551 | 37.1% | 24.2% | Miscalibrated |
-| 5 | treeWAS Terminal | f44fe94e394d | 0.551 | 33.6% | 23.5% | Miscalibrated |
-| 6 | Scoary2 | 0.0.16 | 0.412 | 12.0% | 31.7% | Inflated |
-| 7 | FaST-LMM (pyseer) | 1.4.2 | 0.362 | 7.9% | 17.3% | Inflated |
+| 2 | Coinfinder | 1.2.1 | 0.72 | 24.3% | 57.6% | Miscalibrated |
+| 3 | Fisher's exact | 1.16.3 | 0.673 | 39.3% | 80.4% | Miscalibrated |
+| 4 | treeWAS Simultaneous | f44fe94e394d | 0.564 | 20.2% | 25.9% | Miscalibrated |
+| 5 | treeWAS Subsequent | f44fe94e394d | 0.551 | 37.1% | 24.2% | Miscalibrated |
+| 6 | treeWAS Terminal | f44fe94e394d | 0.551 | 33.6% | 23.5% | Miscalibrated |
+| 7 | Scoary2 | 0.0.16 | 0.412 | 12.0% | 31.7% | Inflated |
+| 8 | FaST-LMM (pyseer) | 1.4.2 | 0.362 | 7.9% | 17.3% | Inflated |
 
 ## Tier `quick`
 

@@ -22,3 +22,5 @@ hpc: {cpus: 8, mem_gb: 8, hours: 10}
 # Not in the quick tier: on Linux the bioconda build takes ~30 min per 267-trait smoke dataset
 # (Sherlock, 8 CPUs), i.e. hours per quick dataset. The full tier runs on Sherlock.
 tiers: [smoke, full]
+# Full-tier results (2026-11-28) were produced locally with the native arm64 build in native-macos/
+# (bit-identical to the bioconda build); Sherlock runs were cancelled by the system twice.

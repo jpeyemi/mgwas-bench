@@ -7,7 +7,7 @@ of independent tasks, sized from the `hpc:` block in its `method.yaml`.
 | Method | Tasks | Per task | Expected cost |
 |---|---|---|---|
 | treeWAS | 66 × 6 shards = 396 | 8 CPUs, 16 GB, ≤ 3 h | ~400 CPU-h (measured) |
-| Coinfinder | 66 | 8 CPUs, 8 GB, ≤ 5 h | ~1,200 CPU-h (≈ 18.5 CPU-h per dataset, measured) |
+| Coinfinder | not on Sherlock: its jobs were repeatedly cancelled by the system; the full tier was run locally ([notes](../../methods/coinfinder/native-macos/README.md)) | | |
 | SimPhyNI, Scoary2, pyseer, Fisher | 66 datasets each, batched | 1–8 CPUs | < 100 CPU-h each |
 
 **Sharding.** Shards split a dataset's pairs, grouped by `trait1`. Every shard still sees the whole

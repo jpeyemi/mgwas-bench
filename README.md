@@ -15,7 +15,7 @@ automatically when it publishes a new release.
 | SimPhyNI | bioconda `simphyni` (3.0.0 installed from source until released) | smoke, quick, full |
 | Scoary2 | PyPI `scoary-2` | smoke, quick, full |
 | FaST-LMM via pyseer | GitHub `mgalardini/pyseer` tags | smoke, quick, full |
-| Coinfinder | bioconda `coinfinder` (Linux / osx-64 only) | smoke; full tier blocked (Sherlock jobs cancelled by the system, under investigation) |
+| Coinfinder | bioconda `coinfinder` (Linux / osx-64 only) | smoke, full (full tier run locally on a native arm64 build, bit-identical to bioconda; see [notes](methods/coinfinder/native-macos/README.md)) |
 | GOLDfinder (4 scores) | GitHub `fbaumdicker/goldfinder` commits | smoke only (quick/full skipped: cost) |
 | Fisher's exact (phylogeny-unaware reference) | PyPI `scipy` | smoke, quick, full |
 | treeWAS (terminal / simultaneous / subsequent) | GitHub `caitiecollins/treeWAS` commits | smoke, full (on Sherlock) |
