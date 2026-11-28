@@ -20,7 +20,7 @@ notes: >
   Direction = sign of the treeWAS score.
 # Not in the quick tier, which runs on GitHub runners: cost ~ phenotypes x loci (~13 CPU-h per quick dataset).
 # The full tier runs on Sherlock in sharded SLURM arrays (hpc/sherlock/).
-tiers: [smoke, full]
+tiers: [smoke, full, panx]
 # cluster resources per task for the full tier (see hpc/sherlock/)
 # measured on Sherlock (pilot): ~15 min and 10.5 GB peak per shard (~600 pairs) at 8 CPUs
 hpc: {cpus: 8, mem_gb: 16, hours: 3, shards: {full: 6}}

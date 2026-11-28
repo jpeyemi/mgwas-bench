@@ -127,7 +127,8 @@ def convert_from_zenodo(trees=TREES, es_idx=range(6), out: Path = SYNTH) -> None
 
 def write_manifest() -> None:
     from . import zenodo
-    files = {str(p.relative_to(DATA)): _sha256(p) for p in sorted(SYNTH.rglob("*")) if p.is_file()}
+    files = {str(p.relative_to(DATA)): _sha256(p)
+             for root in (SYNTH, DATA / "panx") for p in sorted(root.rglob("*")) if p.is_file()}
     man = {"source": {"doi": zenodo.DOI, "record": zenodo.RECORD,
                       "archive_path": zenodo.ROOT + "Synthetic_Analysis/synthetic_data/",
                       "effect_sizes": EFFECT_SIZES},
@@ -163,6 +164,8 @@ def select_pairs(pairs: pd.DataFrame, n: dict | None) -> pd.DataFrame:
 
 def tier_datasets(tier: str) -> list[str]:
     t = load_tiers()[tier]
+    if t.get("source") == "panx":
+        return [f"panx/{sp}/{sc}" for sp in t["species"] for sc in t["scenarios"]]
     return [f"{tree}/es{k}" for tree in t["trees"] for k in t["es"]]
 
 
@@ -175,7 +178,8 @@ class Dataset:
 
     @property
     def tree(self) -> str:
-        return self.id.split("/")[0]
+        parts = self.id.split("/")
+        return parts[1] if parts[0] == "panx" else parts[0]
 
     def materialize(self, d: Path) -> dict:
         d.mkdir(parents=True, exist_ok=True)
@@ -194,9 +198,14 @@ class Dataset:
 
 
 def load_dataset(ds_id: str, tier: str = "full") -> Dataset:
-    tree, es = ds_id.split("/")
-    edir = SYNTH / tree / es
+    if ds_id.startswith("panx/"):          # panx/<species>/<scenario>
+        edir = DATA / ds_id
+        tree_path = edir.parent / "tree.nwk"
+    else:                                  # <tree>/es<k>, the paper's synthetic data
+        tree, es = ds_id.split("/")
+        edir = SYNTH / tree / es
+        tree_path = SYNTH / tree / "tree.nwk"
     pairs = select_pairs(pd.read_parquet(edir / "pairs.parquet"), load_tiers()[tier].get("pairs"))
     used = pd.unique(pairs[["trait1", "trait2"]].values.ravel())
     X = read_traits(edir / "traits.parquet", used)
-    return Dataset(ds_id, SYNTH / tree / "tree.nwk", X, pairs.reset_index(drop=True))
+    return Dataset(ds_id, tree_path, X, pairs.reset_index(drop=True))

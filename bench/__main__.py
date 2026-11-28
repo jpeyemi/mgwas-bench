@@ -12,8 +12,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m bench")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    s = sub.add_parser("data", help="convert datasets from Zenodo or verify checksums")
-    s.add_argument("action", choices=["convert", "verify"])
+    s = sub.add_parser("data", help="convert Zenodo data, build PanX tiers, or verify checksums")
+    s.add_argument("action", choices=["convert", "panx", "verify"])
+    s.add_argument("--species", nargs="*", help="PanX species (default: all 11)")
+    s.add_argument("--scenarios", nargs="*", help="plasmode cogain hardnull joint (default: all)")
+    s.add_argument("--force", action="store_true", help="rebuild existing PanX datasets")
 
     s = sub.add_parser("list", help="list methods and pinned versions")
 
@@ -55,6 +58,10 @@ def main(argv=None):
     if a.cmd == "data":
         if a.action == "convert":
             D.convert_from_zenodo()
+        elif a.action == "panx":
+            from . import panx
+            sp = a.species or D.load_tiers()["panx-plasmode"]["species"]
+            panx.build(sp, a.scenarios or panx.SCENARIOS, force=a.force)
         else:
             bad = D.verify_manifest()
             print("all files match manifest" if not bad else "\n".join(["MISMATCH:"] + bad))
@@ -71,7 +78,7 @@ def main(argv=None):
         failed = 0
         for n in names:
             m = MM.Method.load(n)
-            if a.tier not in m.tiers:
+            if not m.runs_tier(a.tier):
                 print(f"skip {n}: not enabled for tier {a.tier}")
                 continue
             if a.cmd == "run":
@@ -100,7 +107,7 @@ def main(argv=None):
         print("method\tdataset\tshard\tcpus\tmem_gb\thours")
         for n in names:
             m = MM.Method.load(n)
-            if a.tier not in m.tiers:
+            if not m.runs_tier(a.tier):
                 continue
             k = m.shards(a.tier)
             h = m.hpc

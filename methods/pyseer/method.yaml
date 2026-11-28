@@ -11,3 +11,4 @@ variants: {pyseer: FaST-LMM (pyseer)}
 # cluster resources per task for the full tier (see hpc/sherlock/)
 # measured on Sherlock (pilot): ~27 s per full dataset at 8 CPUs
 hpc: {cpus: 8, mem_gb: 8, hours: 2, batch: 33}
+tiers: [smoke, quick, full, panx]

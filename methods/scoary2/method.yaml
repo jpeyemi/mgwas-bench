@@ -12,3 +12,4 @@ variants: {scoary2: Scoary2}
 # full-tier failures (BrokenProcessPool) were Scoary2's shared SQLite cache locking up under
 # concurrency, not memory; run.py now gives each run its own store
 hpc: {cpus: 8, mem_gb: 8, hours: 3, batch: 4}
+tiers: [smoke, quick, full, panx]

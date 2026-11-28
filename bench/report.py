@@ -12,7 +12,7 @@ from . import methods as MM
 
 SITE = MM.REPO / "site"
 BUILD = SITE / "_build"
-TIER_ORDER = ["full", "quick", "smoke"]
+TIER_ORDER = ["full", "panx-plasmode", "panx-cogain", "panx-hardnull", "panx-joint", "quick", "smoke"]
 
 # null FPR at alpha = 0.05, as a multiple of alpha
 CALIBRATION = ((1.5, "good", "Calibrated"), (3.0, "warning", "Inflated"), (np.inf, "critical", "Miscalibrated"))

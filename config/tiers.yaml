@@ -20,3 +20,32 @@ full:
           msprime_6, msprime_7, msprime_8, msprime_9, msprime_10]
   es: [0, 1, 2, 3, 4, 5]
   pairs: null
+
+# Semi-synthetic tiers on 11 real PanX pangenomes (<= 500 tips each), built by
+# `python -m bench data panx` (bench/plasmode.py). See docs/GENERATOR.md.
+panx-plasmode:
+  source: panx
+  species: &panx_species [Bacillus_subtilis, Bordetella_pertussis, Escherichia_coli,
+            Helicobacter_pylori, Klebsiella_pneumoniae, Listeria_monocytogenes,
+            Mycobacterium_tuberculosis, Pseudomonas_aeruginosa, Salmonella_enterica,
+            Staphylococcus_aureus, Streptococcus_pyogenes]
+  scenarios: [plasmode]
+  pairs: null
+
+panx-cogain:
+  source: panx
+  species: *panx_species
+  scenarios: [cogain]
+  pairs: null
+
+panx-hardnull:
+  source: panx
+  species: *panx_species
+  scenarios: [hardnull]
+  pairs: null
+
+panx-joint:
+  source: panx
+  species: *panx_species
+  scenarios: [joint]
+  pairs: null

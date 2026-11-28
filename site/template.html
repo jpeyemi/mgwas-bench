@@ -180,6 +180,10 @@ function renderFilters() {
     seg.appendChild(b);
   }
   const notes = { smoke: "Smoke: 1 tree, 2 effect sizes, 150 pairs each. A wiring check only, too small to rank methods.",
+    "panx-plasmode": "PanX plasmode: real accessory genes on 11 real PanX trees; partners simulated along stochastic maps of the real gene (interaction I = ±0.25, ±0.5, ±1) plus exact nulls.",
+    "panx-cogain": "PanX co-gain: partners co-gained with the real gene on the same branch (p = 0.5, 0.9), counted as associations, plus exact nulls.",
+    "panx-hardnull": "PanX hard nulls: partners independent of the real gene but with rate shifts in a random clade, at one of the real gene's gains, or lineage-restricted. All pairs are null; read the FPR.",
+    "panx-joint": "PanX joint: both traits simulated with the 4-state model of the SimPhyNI paper on the same 11 PanX trees, using real genes' fitted rates (control for the plasmode tier).",
     quick: "Quick: 4 trees × 4 effect sizes × 800 pairs. Refreshed on every release.",
     full: "Full: the paper's design, 11 trees × 6 effect sizes × 3,600 pairs." };
   $("#tierNote").textContent = notes[state.tier] || "";

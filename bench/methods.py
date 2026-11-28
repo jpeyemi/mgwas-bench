@@ -80,6 +80,10 @@ class Method:
     def env_spec(self) -> str:
         return (self.dir / self.env).read_text().replace("{version}", self.version)
 
+    def runs_tier(self, tier: str) -> bool:
+        """'panx' in method.yaml tiers enables every panx-* tier."""
+        return tier in self.tiers or (tier.startswith("panx-") and "panx" in self.tiers)
+
     def shards(self, tier: str) -> int:
         return int(self.hpc.get("shards", {}).get(tier, 1))
 
@@ -290,7 +294,7 @@ def score_method(name: str, tier: str) -> pd.DataFrame:
         meta = json.loads(meta_p.read_text())
         ds = D.load_dataset(ds_id, tier)
         base = {"method": m.name, "version": m.version, "tier": tier, "dataset": ds_id, "tree": ds.tree,
-                "effect_size": float(ds.pairs.effect_size.iloc[0]), "status": meta["status"],
+                "effect_size": float(ds.pairs.effect_size.max()), "status": meta["status"],
                 "wall_s": meta["wall_s"], "cpu_s": meta.get("cpu_s"), "n_shards": meta.get("n_shards", 1), "max_rss_mb": meta["max_rss_mb"], "threads": meta["threads"],
                 "platform": meta["platform"], "date": meta["date"]}
         if meta["status"] != "ok":
@@ -298,7 +302,8 @@ def score_method(name: str, tier: str) -> pd.DataFrame:
             continue
         res = pd.read_parquet(p)
         for v, g in res.groupby("variant"):
-            rows.append({**base, "variant": v, "label": m.variant_label(v), **M.score(ds.pairs, g)})
+            strata = "stratum" if "stratum" in ds.pairs else "d_stratum"
+            rows.append({**base, "variant": v, "label": m.variant_label(v), **M.score(ds.pairs, g, strata)})
     df = pd.DataFrame(rows)
     if len(df):
         sp = score_path(tier, m)
