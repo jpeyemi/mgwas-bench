@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import time
 from pathlib import Path
@@ -23,8 +24,9 @@ from . import data as D
 from . import plasmode as PM
 
 OUT = D.DATA / "panx"
-# PanX cache made by bench/panx_data.py (fetch_species); defaults to the SimPhyNI PanX benchmark's
-DEFAULT_CACHE = Path.home() / "Documents/SimPhyNI-panx-benchmark/benchmarks/panx/data"
+# PanX cache made by bench/panx_data.py (fetch_species); override with $PANX_CACHE
+DEFAULT_CACHE = Path(os.environ.get(
+    "PANX_CACHE", Path.home() / "Documents/SimPhyNI-archive/panx-benchmark/benchmarks/panx/data"))
 SCENARIOS = ["plasmode", "cogain", "hardnull", "joint"]
 
 
