@@ -41,7 +41,11 @@ The leaderboard shows four metrics, in this order, and ranks methods by the firs
 
 1. **Average precision** (`avg_precision`): ranking quality, independent of any threshold.
 2. **FPR** (`null_fpr@0.05`): share of independent pairs with p < 0.05.
-3. **Recall** (`recall_BH@0.05`): share of planted pairs called at BH q < 0.05.
+3. **Recall** (`recall_BH@0.05`): share of planted pairs called at BH q < 0.05. It pools every planted
+   strength, including the weakest, which no calibrated method can detect, so it is below 1 even for an
+   ideal method. The leaderboard also shows **recall at each strength** (`recall_at[<strength>]`):
+   per effect size in the paper tiers, per |I| in the PanX tiers (mean of I = +v and I = −v, which have
+   equal numbers of pairs).
 4. **Calibration**: FPR relative to α (labels below).
 
 Every other metric in the table above is still computed and published in the per-dataset score files.

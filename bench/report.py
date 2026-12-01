@@ -40,6 +40,28 @@ def short_version(v: str) -> str:
     return v[:12] if len(v) > 12 and all(c in "0123456789abcdef" for c in v) else v
 
 
+def recall_by_strength(assoc: pd.DataFrame) -> dict:
+    """Recall (BH q < 0.05) at each planted strength, as columns recall_at[<strength>].
+
+    Paper tiers plant one effect size per dataset: mean recall over the datasets at that size.
+    PanX tiers plant every strength in each dataset (strata I=+v and I=-v, equal numbers): the
+    mean of the two signs is the recall at |I| = v.
+    """
+    out = {}
+    if assoc.empty:
+        return out
+    signed = [c for c in assoc.columns if c.startswith("recall_BH@0.05[I=") and assoc[c].notna().any()]
+    if signed:
+        levels = sorted({abs(float(c.split("=")[1].rstrip("]"))) for c in signed})
+        for v in levels:
+            cols = [c for c in signed if abs(float(c.split("=")[1].rstrip("]"))) == v]
+            out[f"recall_at[{v:g}]"] = float(assoc[cols].mean(axis=1).mean())
+    else:
+        for v, g in assoc.groupby("effect_size"):
+            out[f"recall_at[{v:g}]"] = float(g["recall_BH@0.05"].mean())
+    return out
+
+
 def summarize(df: pd.DataFrame) -> pd.DataFrame:
     """One row per (tier, method, variant, version)."""
     rows = []
@@ -56,6 +78,7 @@ def summarize(df: pd.DataFrame) -> pd.DataFrame:
             r[f"false_calls_null_{sel}"] = int(ok.loc[ok.effect_size == 0, f"false_calls_{sel}"].sum()) if len(ok) else 0
         for c in ("avg_precision", "recall@prec0.95", "pr_auc_pos", "pr_auc_neg", "roc_auc_pos", "roc_auc_neg"):
             r[c] = assoc[c].mean() if len(assoc) else np.nan
+        r.update(recall_by_strength(assoc))
         # confounder (co-gain) and per-class null rates: mean over datasets
         for c in [c for c in g.columns if c.startswith(("confounder_", "null_fpr@0.05["))]:
             r[c] = ok[c].mean() if len(ok) else np.nan
@@ -131,13 +154,19 @@ def results_md(summary: pd.DataFrame) -> str:
                              f"{_fmt(r.get('null_fpr@0.05'), True)} | {r.calibration_label} |")
             lines.append("")
             continue
+        # recall at each planted strength (effect size, or |I| in the PanX tiers)
+        sc = sorted([c for c in t.columns if c.startswith("recall_at[") and t[c].notna().any()],
+                    key=lambda c: float(c[10:-1]))
+        what = "\\|I\\| =" if tier.startswith("panx") else "effect"
         lines += [f"## Tier `{tier}`", "",
-                  "| Rank | Method | Version | Average precision | FPR (null pairs, p < 0.05) | Recall (BH q < 0.05) | Calibration |",
-                  "|---|---|---|---|---|---|---|"]
+                  "| Rank | Method | Version | Average precision | FPR (null pairs, p < 0.05) | Recall (BH q < 0.05) | "
+                  + "".join(f"Recall at {what} {c[10:-1]} | " for c in sc) + "Calibration |",
+                  "|---|---|---|---|---|---|" + "---|" * len(sc) + "---|"]
         for k, (_, r) in enumerate(t.iterrows(), 1):
             lines.append(
                 f"| {k} | {r.label} | {r.version} | {_fmt(r.avg_precision)} | {_fmt(r.get('null_fpr@0.05'), True)} | "
-                f"{_fmt(r['recall_BH@0.05'], True)} | {r.calibration_label} |")
+                f"{_fmt(r['recall_BH@0.05'], True)} | " + "".join(f"{_fmt(r[c], True)} | " for c in sc)
+                + f"{r.calibration_label} |")
         classes = [c for c in t.columns if c.startswith("null_fpr@0.05[") and t[c].notna().any()]
         if t.avg_precision.isna().all() and classes:
             lines += ["", "FPR by null class (p < 0.05):", "",
