@@ -2,7 +2,7 @@ name: fisher
 label: Fisher's exact
 # phylogeny-unaware reference; versioned with scipy
 upstream: {source: pypi, package: scipy}
-version: 1.16.3
+version: 1.18.1
 env: env.yaml
 entry: [python, run.py]
 threads: 1
