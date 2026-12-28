@@ -1,7 +1,7 @@
 name: scoary2
 label: Scoary2
 upstream: {source: pypi, package: scoary-2}
-version: 0.0.16
+version: 0.0.17
 env: env.yaml
 entry: [python, run.py]
 threads: 4
